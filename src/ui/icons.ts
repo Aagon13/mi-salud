@@ -1,5 +1,14 @@
 import { escapeHTML } from '../lib/helpers.js';
 const paths:Record<string,string>={
+ cart:'<path d="M2 3h3l3 13h11l3-10H6M10 21a1 1 0 1 0 0-2 1 1 0 1 0 0 2M18 21a1 1 0 1 0 0-2 1 1 0 1 0 0 2"/>',
+ search:'<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',
+ tag:'<path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.5"/>',
+ more:'<path stroke-width="3.5" d="M5 12h.01M12 12h.01M19 12h.01"/>',
+ store:'<path d="M4 13v8h16v-8M2 9l2-6h16l2 6a2.5 3 0 0 1-5 0 2.5 3 0 0 1-5 0 2.5 3 0 0 1-5 0 2.5 3 0 0 1-5 0M10 21v-6h4v6"/>',
+ down:'<path d="m6 9 6 6 6-6"/>',
+ pulse:'<path d="M2 12h5l3-8 4 16 3-8h5"/>',
+ copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/>',
+ leaf:'<path d="M20 3C10 3 0 7 6 18c11 6 16-4 14-15ZM3 21l11-11"/>',
  home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
  food:'<path d="M4 3v7c0 2 1.5 3 3 3s3-1 3-3V3M7 3v18M17 3c-3 2-4 5-4 8h5V3M18 11v10"/>',
  wallet:'<rect x="3" y="6" width="18" height="15" rx="3"/><path d="M3 10h18m-7 5h4"/>',

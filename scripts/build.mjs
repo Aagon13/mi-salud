@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, copyFileSync, mkdirSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 const root=new URL('../',import.meta.url).pathname;
 const dist=join(root,'dist');
@@ -12,7 +12,9 @@ const html=readFileSync(join(root,'index.html'),'utf8')
   .replace('./assets/main.js','./assets/main.js?v='+deploymentVersion)
   .replace('./assets/styles.css','./assets/styles.css?v='+deploymentVersion);
 writeFileSync(join(dist,'index.html'),html);
-copyFileSync(join(root,'src/styles.css'),join(dist,'assets/styles.css'));
+const classic=readFileSync(join(root,'src/styles.css'),'utf8');
+const market=readFileSync(join(root,'src/market.css'),'utf8');
+writeFileSync(join(dist,'assets/styles.css'),'@layer previous {\n'+classic+'\n}\n'+market);
 const assets=[];
 function collect(folder){for(const entry of readdirSync(folder,{withFileTypes:true})){
   const target=join(folder,entry.name);

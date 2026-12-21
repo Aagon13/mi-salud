@@ -1,5 +1,5 @@
 import type { AppData, Ingredient, PantryItem, PlannedMeal, Recipe, Unit } from '../types.js';
-import { joinKey, normalizeName, productKey, toBase, unitGroup } from './helpers.js';
+import { joinKey, productKey, toBase, unitGroup } from './helpers.js';
 import { addDays } from './dates.js';
 
 interface Remaining { quantity:number; unit:Unit; name:string }
@@ -48,7 +48,7 @@ export function computeCoverage(s:AppData,start:string):Coverage {
 export function enoughForRecipe(recipe:Recipe,pantry:PantryItem[],servings:number):{ok:boolean; missing:Ingredient[]} {
   const missing:Ingredient[]=[];
   for(const ingredient of recipe.ingredients){
-    const available=pantry.filter(x=>normalizeName(x.name)===normalizeName(ingredient.name) && unitGroup(x.unit)===unitGroup(ingredient.unit))
+    const available=pantry.filter(x=>joinKey(x.name,x.unit)===joinKey(ingredient.name,ingredient.unit))
       .reduce((sum,x)=>sum+toBase(x.quantity,x.unit),0);
     const needed=toBase(ingredient.quantity,ingredient.unit)*servings/recipe.servings;
     if(needed>available+.00001) missing.push({name:ingredient.name,unit:unitGroup(ingredient.unit),quantity:needed-available});

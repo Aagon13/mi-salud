@@ -2,9 +2,7 @@ import { icon } from '../ui/icons.js';
 import { assistantCard } from '../ui/assistantCard.js';
 import { escapeHTML, joinKey, pretty, productKey } from '../lib/helpers.js';
 import { estimateShoppingPrice, latestPantryPrices, latestUnmeasuredPrices } from '../lib/pantryPrices.js';
-import { shoppingList } from '../lib/shopping.js';
-import { computeCoverage } from '../lib/planner.js';
-import { currentWeek } from '../lib/dates.js';
+import { list } from '../lib/market.js';
 import type { AppData } from '../types.js';
 
 const euro = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
@@ -15,8 +13,10 @@ export function pantry(s: AppData, voiceOpen = false): string {
   const inStock = inventory.filter(item => item.quantity > 0 || item.stockStatus).length;
   const prices = latestPantryPrices(s.purchases ?? []);
   const lastPaid = latestUnmeasuredPrices(s.purchases ?? []);
-  const shopping = shoppingList(s, computeCoverage(s, currentWeek()).missing).map(item => ({
-    ...item, estimate: estimateShoppingPrice(item, prices.get(joinKey(item.name, item.unit))),
+  const rows: (AppData['groceries'][number] & {auto?:boolean})[]=list(s);
+  const shopping = rows.map(item => ({
+    manualIds:item.auto?[]:[item.id],reasons:[item.auto?'Reposición o menú':'Apuntado'],
+    ...item, estimate: estimateShoppingPrice({...item,reasons:[],manualIds:[]}, prices.get(joinKey(item.name, item.unit))),
   }));
   const priced = shopping.filter(item => item.estimate !== undefined);
   const subtotal = priced.reduce((sum, item) => sum + (item.estimate ?? 0), 0);
@@ -65,7 +65,7 @@ export function pantry(s: AppData, voiceOpen = false): string {
         : paid ? `<strong>${euro.format(paid.amount)}</strong><small>Última compra</small>`
         : '<small class="pantry-price-missing">Sin precio</small>'}</div>
       <div class="pantry-item-actions">
-        <button type="button" class="btn btn-compact" data-action="buy-shopping" ${itemData} aria-label="Marcar ${name} como comprado">${icon('check', 16)} Comprado</button>
+        <button type="button" class="btn btn-compact" data-action="open-cart" data-id="${escapeHTML(item.id)}" ${itemData} aria-label="Marcar ${name} como comprado">${icon('check', 16)} ${item.checked?"En el carrito":"Marcar"}</button>
         <button type="button" class="icon-btn" data-action="new-purchase" data-stock="true" ${itemData} aria-label="Registrar el precio de ${name}" title="Registrar compra con precio">${icon('wallet', 17)}</button>
         ${item.manualIds.length ? `<button type="button" class="icon-btn danger" data-action="delete-grocery" data-id="${escapeHTML(item.manualIds[0])}" aria-label="Quitar ${name} de la lista" title="Quitar apunte">${icon('trash', 17)}</button>` : ''}
       </div>
@@ -87,7 +87,7 @@ export function pantry(s: AppData, voiceOpen = false): string {
 
   return `<div class="pantry-page">
     <header class="pantry-hero">
-      <div class="pantry-hero-copy"><h1>Mi despensa</h1></div>
+      <div class="pantry-hero-copy"><h1>Dictado y habituales</h1></div>
       <nav class="pantry-overview" aria-label="Ir a una sección de Despensa">
         <a class="pantry-overview-link" href="#pantry-inventory">${icon('fridge', 19)}<span class="pantry-overview-label">En casa</span><strong>${inStock}</strong></a>
         <a class="pantry-overview-link" href="#pantry-shopping">${icon('basket', 19)}<span class="pantry-overview-label">Por comprar</span><strong>${shopping.length}</strong></a>

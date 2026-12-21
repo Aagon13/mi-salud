@@ -3,16 +3,18 @@ import { dashboard } from './screens/dashboard.js';
 import { pantry } from './screens/pantry.js';
 import { expenses } from './screens/expenses.js';
 import { shopComparison } from './ui/shopComparison.js';
-import { planner } from './screens/planner.js';
+import {kitchen, shoppingPeriod, kitchenAction, handleMarket, restoreQuery} from './screens/kitchen.js';
+import {upgrade} from './data/menu.js';
+import {cook, stock, list as marketList, syncPurchases} from './lib/market.js';
 import { recipes, recipeDetail } from './screens/recipes.js';
 import { training } from './screens/training.js';
 import { health } from './screens/health.js';
-import { currentWeek, localDate } from './lib/dates.js';
+import { localDate } from './lib/dates.js';
 import { loadData, saveData, isValidBackup, downloadFullBackup, restoreBackupPhotos, saveReceiptPhoto, readReceiptPhoto, deleteReceiptPhoto } from './lib/storage.js';
 import { compressReceiptPhoto } from './lib/receiptPhoto.js';
 import { toggleMission, levelInfo, totalXP } from './lib/progress.js';
-import { addToPantry, cookRecipe, enoughForRecipe, computeCoverage } from './lib/planner.js';
-import { applyQuickCommand, markOut, purchase, shoppingList, consumePantry, removeFromPantry, markStockLow } from './lib/shopping.js';
+import { addToPantry, enoughForRecipe } from './lib/planner.js';
+import { applyQuickCommand, markOut, purchase, consumePantry, removeFromPantry, markStockLow } from './lib/shopping.js';
 import { parseReceiptText, parseReviewedReceipt } from './lib/receipt.js';
 import { askBuyingAdvice, isBuyingAdviceQuestion, registerPurchase } from './lib/buyingAdvice.js';
 import { parseVoicePlan, applyVoicePlan, type VoicePlan } from './lib/unifiedAssistant.js';
@@ -22,20 +24,21 @@ import type { AppData, Ingredient, Recipe, Unit, PurchaseRecord, ReceiptRecord }
 
 const TABS = [
   {id:'home',label:'Hoy',icon:'home'},
-  {id:'planner',label:'Semana',icon:'calendar'},
-  {id:'pantry',label:'Despensa',icon:'basket'},
-  {id:'expenses',label:'Gastos',icon:'wallet'},
+  {id:'planner',label:'Menú semanal',icon:'calendar'},
+  {id:'shop',label:'Mi compra',icon:'cart'},
+  {id:'pantry',label:'Despensa',icon:'fridge'},
+  {id:'prices',label:'Comparar precios',icon:'tag'},
+  {id:'expenses',label:'Tickets y gastos',icon:'wallet'},
+  {id:'assistant',label:'Dictado y habituales',icon:'basket'},
   {id:'recipes',label:'Recetas',icon:'book'},
   {id:'training',label:'Entreno',icon:'dumbbell'},
-  {id:'health',label:'Salud',icon:'heart'},
-  {id:'more',label:'Más',icon:'grid'},
+  {id:'health',label:'Mi progreso',icon:'heart'}
 ] as const;
 type Tab = typeof TABS[number]['id'];
-const MOBILE_TABS = TABS.filter(t=>['home','planner','pantry','expenses','more'].includes(t.id));
-const DESKTOP_TABS = TABS.filter(t=>t.id!=='more');
 let state:AppData = initialData();
-let current:Tab='home';
-let weekOffset=0;
+let current:Tab='shop';
+let stable:AppData;
+let toastTimer:number;
 let routine='A';
 let saving=false;
 let lastModalFocus:HTMLElement|null=null;
@@ -43,41 +46,38 @@ const root=document.querySelector<HTMLDivElement>('#app')!;
 const modalRoot=document.querySelector<HTMLDivElement>('#modal')!;
 const toastRoot=document.querySelector<HTMLDivElement>('#toast')!;
 
-function toast(message:string,error=false):void {
-  toastRoot.textContent=message;
-  toastRoot.className=`toast visible ${error?'toast-error':''}`;
-  window.setTimeout(()=>toastRoot.classList.remove('visible'),3800);
+const logo='<svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true"><path fill="#15805b" d="M18 33C14 30 1 21 1 11 1 1 12-1 18 7 24-1 35 1 35 11 35 21 22 30 18 33Z"/><path d="M5 16h7l3-6 5 13 3-7h8" stroke="#fff" fill="none" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/></svg>Mi Salud'
+function toast(message:string,error=false,undo=false):void {
+ clearTimeout(toastTimer);
+ toastRoot.textContent=message;
+ if(undo)toastRoot.insertAdjacentHTML('beforeend','<button data-action="undo">Deshacer</button>');
+ toastRoot.className=message?'toast visible '+(error?'toast-error':''):'toast';
+ if(message)toastTimer=window.setTimeout(()=>toastRoot.classList.remove('visible'),undo?5500:3200);
 }
-function moreMenu():string {
-  return `<section class="page-intro"><div class="eyebrow">MIS HERRAMIENTAS</div><h1>Más opciones</h1><p>Entrenamiento, recetas y evolución personal, siempre accesibles.</p></section>
-  <div class="more-menu-grid">
-    <button type="button" class="more-menu-item" data-action="go" data-tab="recipes">${icon('book',29)}<span><b>Recetas</b><small>Platos y preparación de comidas</small></span>${icon('right',20)}</button>
-    <button type="button" class="more-menu-item" data-action="go" data-tab="training">${icon('dumbbell',29)}<span><b>Entreno</b><small>Rutinas, fuerza y progreso</small></span>${icon('right',20)}</button>
-    <button type="button" class="more-menu-item" data-action="go" data-tab="health">${icon('heart',29)}<span><b>Salud</b><small>Peso, descanso y copias de seguridad</small></span>${icon('right',20)}</button>
-  </div>`;
+function go(t:string){
+ current=TABS.find(x=>x.id===t)?.id??'shop';closeModal();render(true);
 }
 function render(resetScroll=false):void {
-  const scroll=window.scrollY;
-  const voiceOpen = root.querySelector<HTMLDetailsElement>('.pantry-voice')?.open ?? false;
-  const xp=levelInfo(totalXP(state));
-  root.innerHTML=`<div class="app-layout">
-    <aside class="sidebar"><div class="brand"> <span class="brand-mark">${icon('heart',24)}</span><div><b>MI SALUD</b><small>TU AVENTURA DIARIA</small></div></div>
-    <div class="side-caption">NAVEGACIÓN</div>
-    <nav aria-label="Secciones">${DESKTOP_TABS.map(t=>`<button class="nav-item ${current===t.id?'active':''}" data-action="go" data-tab="${t.id}" aria-current="${current===t.id?'page':'false'}">${icon(t.icon,20)} <span>${t.label}</span></button>`).join('')}</nav>
-    <div class="sidebar-footer"><span class="sidebar-level">${icon('trophy',17)} Nivel ${xp.level}</span><div class="track track-green"><div style="width:${xp.percent}%"></div></div><small>${xp.earned} / ${xp.needed} XP</small></div></aside>
-    <div class="content-shell"><header class="topbar"><div class="top-brand">${icon('heart',19)} <strong>Mi Salud</strong></div><span class="top-date">${new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long'}).format(new Date())}</span><span class="top-badge">${icon('trophy',16)} Nivel ${xp.level}</span></header>
-    <main id="main-content" class="content" tabindex="-1">${current==='home'?dashboard(state):current==='planner'?planner(state,currentWeek(weekOffset)):current==='pantry'?pantry(state,voiceOpen):current==='expenses'?expenses(state):current==='recipes'?recipes(state):current==='training'?training(state,routine):current==='more'?moreMenu():health(state)}</main>
-    <footer class="page-footer">Mi Salud · v0.9 · Privado en tu dispositivo · Sin conexión a servicios externos</footer></div>
-    <nav class="bottom-nav" aria-label="Navegación móvil">${MOBILE_TABS.map(t=>`<button class="bottom-item ${current===t.id?'active':''}" data-action="go" data-tab="${t.id}" aria-label="${t.label}" aria-current="${current===t.id?'page':'false'}">${icon(t.icon,21)}<span>${t.label}</span></button>`).join('')}</nav>
-  </div>`;
-  if(resetScroll) window.scrollTo({top:0,behavior:'instant'}); else window.scrollTo({top:scroll,behavior:'instant'});
-  if(lastAssistantReply) showAssistantReply(lastAssistantReply);
+ const voiceOpen=root.querySelector<HTMLDetailsElement>('.pantry-voice')?.open??(current==='assistant');
+ syncPurchases(state);
+ const scroll=window.scrollY,xp=levelInfo(totalXP(state));
+ const initials=esc((state.settings.name||'Mi Salud').split(' ').map(w=>w.charAt(0)).join('').slice(0,2).toUpperCase());
+ const count=marketList(state).filter((x:{checked?:boolean})=>!x.checked).length;
+ const nav=(t:typeof TABS[number],mobile=false)=>`<button class="nav-item ${current===t.id?'active':''}" data-action="go" data-tab="${t.id}" aria-current="${current===t.id?'page':'false'}">${icon(t.icon,21)} <span>${mobile?(({planner:'Menú',shop:'Compra',pantry:'Despensa'} as Partial<Record<Tab,string>>)[t.id]||t.label):t.label}</span>${!mobile&&t.id==='shop'&&count?'<em>'+count+'</em>':''}</button>`
+ const links=TABS.map((t,i)=>(['GENERAL','ALIMENTACIÓN','','','','','','','ACTIVIDAD'][i]?'<small class="cap">'+['GENERAL','ALIMENTACIÓN','','','','','','','ACTIVIDAD'][i]+'</small>':'')+nav(t)).join('')
+ const body=kitchen(state,current,{render,showModal,modalHeading,closeModal,go,toast,commit,markDone},resetScroll)??(current==='assistant'?pantry(state,voiceOpen):current==='expenses'?expenses(state):current==='home'?dashboard(state):current==='recipes'?recipes(state):current==='training'?training(state,routine):health(state))
+ root.innerHTML=`<aside><div class="brand">${logo}</div><nav>${links}</nav><button data-action="go" data-tab="health" class="user"><span>${initials}</span><div><b>${esc(state.settings.name||"Mi perfil")}</b><small>Nivel ${xp.level} · ${xp.earned} XP · v1.0</small></div>${icon('settings')}</button></aside>
+ <main id="main-content"><header><div class="brand">${logo}</div>${current==="shop"?shoppingPeriod(state):`<div class="dateline">${icon('calendar',17)} ${new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long'}).format(new Date()).replace(/^./,z=>z.toUpperCase())}</div>` }<div class="spacer"></div><button class="local" data-action="go" data-tab="health">${icon('save',16)} Datos locales</button><button class="mobile" aria-label="Mi progreso" data-action="go" data-tab="health">${initials}</button></header>${body}</main>
+ <nav class="bottom">${['home','planner','shop','pantry'].map(k=>nav(TABS.find(t=>t.id===k)!,true)).join('')}<button class="nav-item ${['prices','expenses','assistant','recipes','health','training'].includes(current)?'active':''}" data-action="more">${icon('more')}Más</button></nav>`
+
+ window.scrollTo(0,resetScroll?0:scroll);
+ if(lastAssistantReply && current==='assistant')showAssistantReply(lastAssistantReply);
 }
-async function commit(message='Guardado'):Promise<void>{
-  saving=true;
-  try {await saveData(state);render();toast(message);}
-  catch(err){ console.error(err);render();toast('No se pudieron guardar los datos. Exporta una copia e intenta liberar espacio.',true); }
-  finally{saving=false;}
+async function commit(message='Guardado',undo=false):Promise<void>{
+ saving=true;
+ try {syncPurchases(state);await saveData(state);stable=structuredClone(state);render();toast(message,false,undo);}
+ catch(err){ console.error(err);if(stable)state=structuredClone(stable);render();toast('No se pudo guardar. Comprueba el espacio disponible.',true); }
+ finally{saving=false;}
 }
 function showModal(content:string):void {
   disposePhotoUrl();
@@ -92,7 +92,7 @@ let photoDisplayUrl:string|null=null;
 function disposePhotoUrl():void{
   if(photoDisplayUrl){URL.revokeObjectURL(photoDisplayUrl);photoDisplayUrl=null;}
 }
-function closeModal():void{disposePhotoUrl();modalRoot.innerHTML='';document.body.classList.remove('modal-open');lastModalFocus?.focus();}
+function closeModal():void{disposePhotoUrl();modalRoot.innerHTML='';document.body.classList.remove('modal-open');lastModalFocus?.focus({preventScroll:true});}
 function modalHeading(title:string,subtitle=''):string {return `<div class="modal-head"><div><h2>${esc(title)}</h2>${subtitle?`<p>${esc(subtitle)}</p>`:''}</div><button class="icon-btn" data-action="close-modal" type="button" aria-label="Cerrar">${icon('close')}</button></div>`;}
 function field(label:string,input:string):string{return `<label class="field">${esc(label)}${input}</label>`;}
 function numberField(name:string,val:string|number='1',min='0.01'):string{return `<input name="${name}" type="number" step="any" min="${min}" value="${esc(val)}" required>`;}
@@ -452,7 +452,7 @@ function parseIngredients(value:string):Ingredient[]{
 }
 function openCook(id:string):void{
   const recipe=state.recipes.find(r=>r.id===id);if(!recipe)return;
-  const check=enoughForRecipe(recipe,state.pantry,recipe.servings);
+  const check=enoughForRecipe(recipe,stock(state),recipe.servings);
   showModal(`${modalHeading('Preparar táperes',recipe.name)}
     <div class="modal-helper">${check.ok?`${icon('check',17)} Tienes ingredientes para ${recipe.servings} raciones.`:`${icon('warning',18)} Puede que falten ingredientes; se comprobará al guardar.`}</div>
     <form id="form-cook" class="form-grid"><input type="hidden" name="id" value="${esc(id)}">
@@ -479,7 +479,8 @@ function buyMissing(name:string,qty:number,unit:Unit):void {
 async function act(action:string,el:HTMLElement):Promise<void>{
   const id=el.dataset.id??'';
   switch(action){
-    case 'go':current=(TABS.find(t=>t.id===el.dataset.tab)?.id??'home');closeModal();render(true);break;
+    case 'go':go(el.dataset.tab??'shop');break;
+    case 'more':showModal(modalHeading('Más opciones','Mi Salud · v1.0')+TABS.slice(4).map(t=>`<button class="rowbtn" data-action="go" data-tab="${t.id}">${icon(t.icon)} ${t.label}</button>`).join(''));break;
     case 'toggle-mission':{if(!missions.some(x=>x.id===id))return;toggleMission(state,localDate(),id);await commit('Progreso actualizado');break;}
     case 'new-pantry':openPantry();break;
     case 'open-store-comparison':openStoreComparison(el.dataset.product);break;
@@ -585,13 +586,14 @@ async function act(action:string,el:HTMLElement):Promise<void>{
     }
     case 'new-grocery':openGrocery();break;
     case 'delete-grocery':state.groceries=state.groceries.filter(g=>g.id!==id);await commit('Apunte eliminado');break;
+    case 'open-cart':await kitchenAction('check',el);break;
     case 'buy-shopping':{
       const name=el.dataset.name??'',qty=Number(el.dataset.qty),unit=el.dataset.unit as Unit;
       if(!['g','kg','ud','ml','l'].includes(unit))throw Error('Unidad desconocida.');
       purchase(state,name,qty,unit);await commit('Compra guardada en despensa');break;
     }
     case 'copy-shopping':{
-      const list=shoppingList(state,computeCoverage(state,currentWeek()).missing);
+      const list:Ingredient[]=marketList(state).filter((x:{checked?:boolean})=>!x.checked);
       if(!list.length){toast('No hay compras pendientes');break;}
       if(!navigator.clipboard?.writeText)throw Error('Tu navegador no permite copiar la lista.');
       await navigator.clipboard.writeText('Lista de la compra · Mi Salud\n'+list.map(i=>`☐ ${i.name} — ${Number(i.quantity.toFixed(2))} ${i.unit}`).join('\n'));
@@ -615,8 +617,6 @@ async function act(action:string,el:HTMLElement):Promise<void>{
       await commit('Táper consumido');break;
     }
     case 'plan-servings':openServings(id);break;
-    case 'week-prev':weekOffset--;render();break;
-    case 'week-next':weekOffset++;render();break;
     case 'select-routine':routine=id;render();break;
     case 'log-workout':{
       if(!['A','B','C','CASA'].includes(id))return;
@@ -626,7 +626,7 @@ async function act(action:string,el:HTMLElement):Promise<void>{
     }
     case 'export':await downloadFullBackup(state);toast('Copia con fotografías exportada');break;
     case 'close-modal':closeModal();break;
-    default:break;
+    default:await kitchenAction(action,el);break;
   }
 }
 async function submit(form:HTMLFormElement):Promise<void> {
@@ -634,6 +634,7 @@ async function submit(form:HTMLFormElement):Promise<void> {
   // Consultar el atributo: los campos con name="id" pueden ocultar form.id.
   const formKind=form.getAttribute('id');
   switch(formKind){
+    case 'market-form':await handleMarket(form);break;
     case 'form-pantry':{
       const name=str('productName'),qtyText=str('quantity'),qty=Number(qtyText.replace(',','.'));
       const unit=str('unit') as Unit,id=str('id'),habitual=fd.has('habitual');
@@ -712,8 +713,8 @@ async function submit(form:HTMLFormElement):Promise<void> {
       const r=state.recipes.find(x=>x.id===str('id'));if(!r)return;
       const servings=num('servings'),location=str('location') as 'nevera'|'congelador';
       if(!Number.isInteger(servings)||servings<1||servings>60 || !['nevera','congelador'].includes(location))throw Error('Número de raciones no válido.');
-      if(!cookRecipe(state,r,servings,location,localDate())){
-        const missing=enoughForRecipe(r,state.pantry,servings).missing;
+      if(!cook(state,r,servings,location,localDate())){
+        const missing=enoughForRecipe(r,stock(state),servings).missing;
         throw Error(`Faltan ingredientes: ${missing.map(i=>`${i.name} (${Number(i.quantity.toFixed(1))} ${i.unit})`).join(', ')}`);
       }
       markDone('cocina');closeModal();await commit('Táperes guardados e ingredientes descontados');break;
@@ -751,6 +752,10 @@ document.addEventListener('click',event=>{
   event.preventDefault();
   void act(button.dataset.action??'',button).catch(error=>toast(error instanceof Error?error.message:'Error inesperado',true));
 });
+document.addEventListener('input',event=>{
+ const el=event.target as HTMLInputElement;
+ if(el.id==='query'||el.id==='shopfilter')restoreQuery(el);
+});
 document.addEventListener('change',event=>{
   const input=event.target as HTMLInputElement|HTMLSelectElement;
   if(input.matches('select[data-plan]')){
@@ -779,10 +784,10 @@ document.addEventListener('change',event=>{
     void file.text().then(text=>{
       if(file.size>200_000_000)throw Error('La copia es demasiado grande.');
       const data:unknown=JSON.parse(text);
-      if(!isValidBackup(data))throw Error('Esta copia no es válida o pertenece a otra versión.');
+      if(!isValidBackup(data))throw Error('No se reconoce la copia. Revisa el archivo JSON.');
       if(!window.confirm('Se reemplazarán todos los datos actuales por los de la copia. ¿Continuar?'))return;
       return restoreBackupPhotos(data).then(()=>{
-        state=structuredClone(data);
+        state=upgrade(structuredClone(data));
         delete (state as AppData & {receiptPhotos?:unknown}).receiptPhotos;
         return commit('Copia importada con fotografías');
       });
@@ -817,7 +822,7 @@ async function boot():Promise<void>{
     if(msg)msg.textContent='La apertura está tardando más de lo normal. Cierra otras pestañas de Mi Salud y pulsa Reintentar. No borres los datos.';
   },6500);
   try{
-    state=await loadData();loaded=true;clearTimeout(stalled);
+    state=upgrade(await loadData());stable=structuredClone(state);loaded=true;clearTimeout(stalled);
     render();
   }catch(err){
     clearTimeout(stalled);

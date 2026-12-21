@@ -45,6 +45,14 @@ export async function saveData(data:AppData):Promise<void> {
 export function isValidBackup(data:unknown): data is AppData {
   if(!data || typeof data!=='object') return false;
   const x=data as Partial<AppData>;
+  if(!Array.isArray(x.plan)||!x.plan.every(p=>p&&typeof p.id==='string'&&typeof p.recipeId==='string'&&
+    /^\d{4}-\d{2}-\d{2}$/.test(p.date)&&Number.isFinite(p.servings)&&p.servings>0))return false;
+  if(x.market){
+    const m=x.market;
+    if(!Number.isFinite(m.budget)||m.budget<=0||!Array.isArray(m.exclude)||!m.overrides||
+      !Array.isArray(m.prices)||!Array.isArray(m.bills)||!m.bills.every(b=>b&&Array.isArray(b.items))||
+      !m.prices.every(i=>i&&typeof i.name==='string'&&typeof i.store==='string'&&Number.isFinite(i.quantity)&&i.quantity>0&&Number.isFinite(i.price)))return false;
+  }
   return x.version===1 && ['pantry','recipes','prepared','plan','groceries','weights','sleep','workouts'].every(k=>Array.isArray(x[k as keyof AppData]))
     && typeof x.completions==='object' && x.completions!==null && typeof x.settings==='object' && x.settings!==null;
 }

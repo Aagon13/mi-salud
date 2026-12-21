@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="510" height="210" viewBox="0 0 510 210">
+<defs>
+<linearGradient id="paper" x2="0.8" y2="1"><stop stop-color="#f8cb80"/><stop offset="1" stop-color="#df934f"/></linearGradient>
+<linearGradient id="bread" x2="1" y2=".3"><stop stop-color="#fbc371"/><stop offset="1" stop-color="#ce6933"/></linearGradient>
+<linearGradient id="veg" x2=".7" y2="1"><stop stop-color="#98bd3d"/><stop offset="1" stop-color="#287d43"/></linearGradient>
+<linearGradient id="apple" x2=".3" y2="1"><stop stop-color="#ff7451"/><stop offset="1" stop-color="#de3827"/></linearGradient>
+<g id="leaf"><path d="M0 0 Q-27-12-19-32Q-12-29-4-20Z"/><path d="M-1 0Q-4-27 14-39Q23-9-1 0"/></g>
+<path id="shine" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10"/>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<path d="M22 210Q160 167 190 96T368 12Q466 43 518-3V210" fill="#c6e7c9"/>
+<path d="M100 210Q196 204 294 152T520 51V210" fill="#b3dfbc"/>
+<g fill="#89c69c"><ellipse cx="292" cy="189" rx="183" ry="10"/><ellipse cx="119" cy="184" rx="42" ry="4"/></g>
+<g fill="#329463" opacity=".8"><use href="#shine" x="125" y="71"/><use href="#shine" x="381" y="32"/><use href="#shine" x="465" y="100"/></g><g fill="#fcfff2"><use href="#shine" x="91" y="129"/><use href="#shine" x="420" y="54"/></g>
+<g transform="translate(410 165) rotate(25)" fill="#6ba66a"><path d="M0 0Q-13-77 22-112Q38-66 0 0"/><use href="#leaf" transform="translate(5 -43) rotate(-23)"/><use href="#leaf" transform="translate(0 -10) rotate(24)"/></g>
+<path d="M187 95l38-34h135l31 33-21 51H199z" fill="#a8673b"/>
+<g transform="translate(187 25) rotate(-25 13 40)"><rect x="-5" width="39" height="143" rx="20" fill="url(#bread)"/><path d="M-3 25Q15 8 30 18Q16 16-3 34M-3 52Q14 36 33 42Q11 46-3 60M-3 80Q12 63 33 70Q20 70-3 89" fill="#ffe2a0"/></g>
+<g transform="translate(213 77) rotate(10)"><path d="M0 20V-9l7-21h38l7 21v53H0" fill="#fffdf3"/><path d="M36 40V-11l9-19 7 21v53" fill="#93b9bd"/><path d="M0-9l7-21h38l-9 21" fill="#cbe4de"/><rect x="7" y="-35" width="38" height="7" fill="#367f92"/><path d="M0 0h36v22H0" fill="#60b6c4"/></g>
+<g fill="#216b45"><path d="M308 119Q245 67 255 34Q296 31 308 119"/><use href="#leaf" transform="translate(290 65) rotate(-21) scale(1.3)"/></g>
+<g transform="translate(347 38) rotate(20)"><path d="M-6 56Q-10 5 1-25Q9 0-6 56" fill="#aec94f"/><path d="M-1 68Q5-20 24-19Q31 3-1 68" fill="#498f3c"/><path d="M-3 66Q-43 7-25-24Q-7-13-3 66" fill="#689e36"/><path d="M-4 60L-15-3" stroke="#92bb49" fill="none" stroke-width="2"/><path d="M-19 17Q-5 12 9 23Q17 30-7 104Q-27 32-19 17" fill="#ff892b"/><path d="M-20 31l14 3m-10 10l8 3m9-7l6 1" stroke="#d45d26" stroke-width="3"/></g>
+<g fill="url(#veg)"><path d="M336 125Q290 92 299 71Q280 51 310 40Q330 39 333 65Q347 51 358 83L355 120Z"/><path d="M350 105Q351 77 363 74Q361 47 383 49Q407 48 398 69Q422 76 400 98Q411 117 367 122Z"/></g><path d="M330 95l-22-43m45 54l35-43m-22 26 20-4m-13-6 1-13" fill="none" stroke="#bddc70" stroke-width="2.7"/>
+<g fill="url(#apple)"><path d="M255 98Q240 67 270 65Q278 67 287 63Q319 62 302 97Z"/></g><path d="M276 69q5-20-4-24" fill="none" stroke="#664523" stroke-width="4"/><path d="M278 60q4-18 25-11q-5 10-25 11" fill="#4a9d54"/>
+<path fill="url(#paper)" d="M185 90l11 4 11-4 10 4 12-4 11 4 10-4 11 4 11-4 11 4 11-4 11 4 11-4 11 4 12-4 10 4 12-4-9 96H200Z"/>
+<path fill="#c38043" d="M361 90l10 5 11-5 10 5-12 91h-28Z"/><path fill="#b16c36" d="M367 177l8-70 5 79h-28Z"/>
+<path d="M235 108c0 64 79 64 79 0" fill="none" stroke="#be7a44" stroke-width="9" stroke-linecap="round"/><path d="M235 107c0 60 79 60 79 0" fill="none" stroke="#ffedc5" stroke-width="6" stroke-linecap="round"/>
+<g transform="translate(169 170) rotate(-23)"><path d="M-40 1Q-30-28 2-23Q23-22 41 2Q17 27-9 23Q-32 19-40 1" fill="#ffbd29"/><path d="M-36 6Q-8 25 40 1Q32 17 10 22Q-27 28-36 6" fill="#f3a319"/><path d="M24-12Q18-51 49-54Q49-17 24-12" fill="#39803b"/><path d="M-21-9l8-4" stroke="#ffeb85" stroke-width="4" stroke-linecap="round"/></g>
+<g transform="translate(386 157)"><path d="M0-22C37-38 49-3 30 23Q7 42-19 32C-50 13-38-35 0-22" fill="url(#apple)"/><path d="M0-18q-19-15-26 1l19-3-7 10 17-8 10 8-4-9 15 1q-11-9-19-5l4-15-7 3Z" fill="#246d3f"/><ellipse cx="-23" cy="-3" rx="4" ry="8" fill="#ffad7d" transform="rotate(32 -23 -3)"/></g>
+<g transform="translate(433 176) rotate(50)" fill="#498a47"><use href="#leaf"/><use href="#leaf" transform="translate(-1 8) rotate(-47)"/></g>
+<path d="M0 0h510v210H0z" filter="url(#grain)" opacity=".065"/>
+</svg>
