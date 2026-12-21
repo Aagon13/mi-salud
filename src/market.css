@@ -193,3 +193,18 @@ main .section-heading h2{margin:0}
 .pantry-page .pantry-voice .assistant-card p,.pantry-page .pantry-entry-action b{font-size:.875rem}
 .pantry-page .assistant-card .section-heading{margin-top:0}
 @media(max-width:540px){.pantry-page .pantry-entry-action{display:flex;flex-direction:column;justify-content:center;text-align:center;gap:5px}}
+
+.loadcart{display:flex;align-items:center;justify-content:space-between;margin:13px 0 18px;gap:6px;flex-wrap:wrap}
+.loadcart button{font-size:.92rem;display:flex;align-items:center;gap:6px;min-height:36px}
+.cartcell{border-top:1px solid var(--line);padding:10px 0 0}
+.cartpick{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;cursor:pointer;min-height:45px}
+.cartcell .field{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.cartcell .field input{width:47%;padding:8px;font-size:1rem}
+.cartcell .cartcost{display:flex;gap:7px;align-items:center;font-size:.875rem}
+.cartpick small,.cartcell small{margin:2px 0;line-height:1.35}
+.cartpick.basic{border-bottom:1px solid var(--line);padding:7px 0}
+.cartpick.basic:has(:checked){background:var(--soft)}
+.cartintro{padding:14px;background:#e4f6ec;border-radius:12px}
+#market-form .importconfirm{position:sticky;bottom:0;box-shadow:0 6px 0 8px white;z-index:2}
+@media(max-width:375px){.loadcart button{font-size:.84rem;gap:3px}}
+

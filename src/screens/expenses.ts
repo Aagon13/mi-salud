@@ -20,6 +20,7 @@ export function expenses(s:AppData):string{
       <span>${monthly.entries} artículos con precio · solo compras anotadas</span>
     </div>
     <div class="expense-quick-actions">
+      <button class="btn btn-secondary" type="button" data-action="load-cart">${icon("upload",18)} Cargar compra</button>
       <button class="btn btn-primary" type="button" data-action="open-receipt">${icon('camera',20)} Foto de ticket</button>
       <button class="btn btn-secondary" type="button" data-action="new-purchase">${icon('plus',19)} Registrar compra</button>
       <button class="btn btn-secondary expense-compare" type="button" data-action="open-store-comparison">${icon('bar',19)} Comparar supermercados</button>

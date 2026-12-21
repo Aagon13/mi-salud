@@ -1,3 +1,4 @@
+import {readCart,imported,matches,applyCart,covered} from '../lib/importCart.js'
 import {icon as I} from '../ui/icons.js'
 import {escapeHTML as e,normalizeName as norm,optUnits,uid,unitGroup,toBase} from '../lib/helpers.js'
 import {currentWeek,localDate,addDays,shortDate,dateLabel,weekStart} from '../lib/dates.js'
@@ -53,7 +54,7 @@ export function shoppingPeriod(s){
 function shopping(){
  let a=list(s), c=a.filter(g=>g.checked),m=s.market, shops=[...new Set(a.map(g=>quote(s,g).store).filter(Boolean))]
  let visible=a.filter(g=>(filter===0||!!g.checked===(filter===2))&&match(g.name,group(g),quote(s,g).store,cats[cat(g)])&&(!store||(quote(s,g).store||'-')===store))
- return h('Lista de la compra',addBtn('new-g')+ib('actions','more','Opciones de compra','','outline'))+summary()+(m.config&&addDays(m.config.start,m.config.days)<=today()?'<div class="tip">La lista es de una semana anterior. '+btn('renew','Preparar esta semana','text-link')+'</div>':'')+
+ return h('Lista de la compra',addBtn('new-g')+ib('actions','more','Opciones de compra','','outline'))+summary()+'<div class="loadcart">'+btn('load-cart',I('upload',16)+' Cargar compra','text-link')+btn('home-check',I('check',16)+' Repasar básicos','text-link')+'</div>'+(m.config&&addDays(m.config.start,m.config.days)<=today()?'<div class="tip">La lista es de una semana anterior. '+btn('renew','Preparar esta semana','text-link')+'</div>':'')+
  `<div class="barline">${tabs(['Todos <em>'+a.length+'</em>','Pendientes <em>'+(a.length-c.length)+'</em>','En el carrito <em>'+c.length+'</em>'])}
  <div class="tools">${search('Buscar…')}<label class="storepick">${I('store',18)}<select id="shopfilter" aria-label="Filtrar por tienda">${opt('','Todas las tiendas',store)}${shops.map(v=>opt(v,v,store)).join('')}${opt('-','Sin tienda',store)}</select></label></div></div>
  ${c.length?`<div class="checkout"><span>${c.length} en el carrito · ≈ ${eur(sum(c.map(g=>quote(s,g))))}</span>${btn('review',I('check',18)+' Finalizar compra','btn btn-primary')}</div>`:''}
@@ -165,6 +166,8 @@ const histLine=(x,price=false)=>`<div class="history-row"><div class="flexname">
 export async function kitchenAction(a,el){
  let id=el.dataset.id,m=s.market,x=get(id),p=s.pantry.find(z=>z.id===id),v=m.prices.find(z=>z.id===id),slot=s.plan.find(z=>z.id===id)
  switch(a){
+ case 'load-cart':return openFile()
+ case 'home-check':return homeCheck()
  case 'undo':return marketUndo()
  case 'filter':filter=+id;fold.clear();break
  case 'fold':fold.has(+id)?fold.delete(+id):fold.add(+id);break
@@ -186,7 +189,7 @@ export async function kitchenAction(a,el){
  case 'manual':return resetList(null)
  case 'budget':{let paid=spend(s,currentWeek()),upcoming=list(s).map(x=>quote(s,x))
  return show('Presupuesto semanal',form('budget',field('Límite orientativo (€)',num('budget',m.budget,.01))+`<div class="history-row">Compras de esta semana <b>≈ ${eur(sum(paid))}</b></div><div class="history-row">Lista actual <b>≈ ${eur(sum(upcoming))}</b></div><small>El total incluye importes introducidos y estimaciones del menú o del último precio por formato. Los productos sin precio ni referencia quedan fuera. El gasto semanal se reinicia los lunes.</small>`,'Guardar presupuesto','',btn('bills','Ver compras','btn')))}
- case 'bills':return show('Historial de compras',[...m.bills].reverse().map(b=>`<details><summary>${e(b.date)} · ${b.items.length} productos · ${b.items.some(x=>x.est)?'≈ ':''}${eur(sum(b.items))}</summary>${b.items.map(x=>histLine(x)).join('')}</details>`).join('')||'<p>Aquí verás cada compra que finalices.</p>')
+ case 'bills':return show('Historial de compras',[...m.bills].reverse().map(b=>`<details><summary>${e(b.date)}${b.store?' · '+e(b.store):''} · ${b.items.length} productos · ${b.items.some(x=>x.est)?'≈ ':''}${eur(sum(b.items))}</summary>${b.items.map(x=>histLine(x)).join('')}</details>`).join('')||'<p>Aquí verás cada compra que finalices.</p>')
  case 'check':update(s,x,{checked:!x.checked});return api.commit('')
  case 'review':{
  let rows=list(s).filter(x=>x.checked).map(x=>({...x,...quote(s,x)}))
@@ -242,6 +245,25 @@ export async function kitchenAction(a,el){
 }
 export async function handleMarket(f){
  let data=new FormData(f),str=n=>String(data.get(n)||'').trim(),n=k=>Number(str(k)),mode=f.dataset.mode,id=f.dataset.id,m=s.market
+ if(mode==='import'){
+ const t=uploads.get(f)
+ if(!t)throw Error('Selecciona el archivo de nuevo.')
+ const choices=t.items.map((x,i)=>({confirm:data.has('confirm'+i),skip:!data.has('take'+i),onlyCost:data.has('cost'+i),amount:str('amt'+i)?n('amt'+i):null}))
+ const next=applyCart(s,t,choices,data.getAll('basic').map(Number))
+ remember()
+ Object.assign(s,next)
+ filter=0;q=store='';fold.clear()
+ api.go('shop')
+ return save('Compra guardada · '+eur(next.market.bills.at(-1).items.reduce((a,x)=>a+x.price,0)),true)
+ }
+ if(mode==='stockcheck'){
+ const chosen=list(s).filter(x=>x.auto&&data.getAll('enough').includes(x.id))
+ if(!chosen.length){api.closeModal();return}
+ remember()
+ for(const x of chosen)covered(s,x)
+ filter=0;q=store=''
+ return save('Lista actualizada · '+chosen.length+' cubiertos',true)
+ }
  if(mode==='generate'){
  if(!s.plan.some(p=>p.date>=str('start')&&p.date<addDays(str('start'),n('days')))){
  if(!confirm('Ese intervalo está vacío. ¿Rellenarlo con tu menú base?'))return
@@ -296,3 +318,59 @@ export async function handleMarket(f){
  return save(mode==='g'?'Lista actualizada':mode==='p'?'Despensa actualizada':'Precio registrado',true)
 }
 
+
+// El archivo se lee solo en el dispositivo y se descarta al cerrar el formulario.
+const uploads=new WeakMap()
+function openFile(){
+ const chooser=document.createElement('input')
+ chooser.type='file'
+ chooser.accept='.json,application/json,text/plain'
+ chooser.onchange=async()=>{
+  const file=chooser.files?.[0];chooser.remove()
+  if(!file)return
+  try{
+   if(file.size>250000)throw Error('Elige el archivo pequeño de compra, no una copia de seguridad.')
+   const t=readCart(JSON.parse(await file.text()))
+   if(imported(s,t))return show('Ya tienes esta compra','<p>La lista y los gastos siguen igual. No se ha duplicado el ticket.</p>'+go('expenses','Ver gastos'))
+   const possible=t.items.some(x=>matches(s,t,x))
+   const rows=t.items.map((x,i)=>{
+    const repeat=matches(s,t,x)
+    let extra=''
+    if(x.confirmName)extra='<label class="cartcost"><input type="checkbox" name="confirm'+i+'"> Confirmo que son '+(x.suggestion||x.quantity)+' '+e(x.confirmName)+'</label>'
+    if(x.ask){
+      const what=x.ask==='ud'?'Piezas para la despensa':'Total en '+x.ask+' (opcional)'
+      extra=field(what,num('amt'+i,'',x.ask==='ud'?1:.001,'placeholder="'+(x.suggestion?'Posible '+fmt(x.suggestion):'Sin confirmar')+'"'))
+    }
+    const have=s.pantry.filter(p=>norm(group(p))===norm(x.group)&&usable(p)&&p.quantity>0)
+    return '<div class="cartcell"><label class="cartpick"><input type="checkbox" name="take'+i+'" '+(repeat?'':'checked')+'><span><b>'+e(x.name)+'</b><small>'+e(amount(x))+(x.pieces?' · '+x.pieces+' piezas':'')+'</small></span><b>'+eur(x.price)+'</b></label>'+
+     (repeat?'<small class="red">Posible duplicado · excluido por defecto</small>':'')+
+     (x.note?'<small>'+e(x.note)+'</small>':'')+extra+
+     (have.length?'<label class="cartcost"><input type="checkbox" name="cost'+i+'"> Ya lo sumé a la despensa · solo gasto</label>':'')+'</div>'
+   }).join('')
+   const basics=t.basics.length?'<details><summary>Ya tengo en casa · '+t.basics.length+'</summary><p class="minor">Estos básicos quedan cubiertos para esta lista. No se añade gasto ni se inventan pesos. Desmarca los que te falten.</p>'+t.basics.map((b,i)=>'<label class="cartpick basic"><input type="checkbox" name="basic" value="'+i+'" checked>'+e(b.name)+'</label>').join('')+'</details>':''
+   show('Revisar compra',form('import','<div class="cartintro"><b>'+e(t.store)+' · '+date(t.date)+'</b> · '+t.items.length+' artículos · '+eur(t.total)+'</div><p class="minor">Se sumarán a tu despensa y gastos. Desmarca lo que ya registraste. Puedes dejar los formatos dudosos por envase.'+(possible?' Hay posibles duplicados.':'')+'</p>'+basics+rows,'Guardar compra'), 'Solo en este dispositivo')
+   const f=document.getElementById('market-form')
+   uploads.set(f,t)
+   const confirm=f.querySelector('button')
+   confirm.classList.add('importconfirm')
+   f.oninput=()=>{
+     const picked=t.items.filter((x,i)=>f.elements.namedItem('take'+i).checked)
+     confirm.disabled=!picked.length
+     confirm.textContent='Guardar '+picked.length+' · '+eur(sum(picked))
+   }
+   f.oninput()
+  }catch(err){api.toast(err instanceof SyntaxError?'No se reconoce el archivo de compra.':err.message,true)}
+ }
+ chooser.hidden=true;document.body.append(chooser);chooser.oncancel=()=>chooser.remove();chooser.click()
+}
+function homeCheck(){
+ const missing=list(s).filter(x=>x.auto&&!x.checked)
+ if(!missing.length)return show('Repasar básicos','<p>No hay más ingredientes automáticos pendientes. Puedes calcular la lista con el menú semanal.</p>'+btn('generate','Elegir menú','btn'))
+ const groups=cats.map((c,i)=>{
+  const items=missing.filter(x=>cat(x)===i)
+  if(!items.length)return ''
+  return '<section><h3>'+e(c)+'</h3>'+items.map(x=>'<label class="cartpick basic"><input type="checkbox" name="enough" value="'+e(x.id)+'"><span>'+e(group(x))+'</span><small>'+e(amount(x))+'</small></label>').join('')+'</section>'
+ }).join('')
+ show('Repasar básicos',form('stockcheck','<p class="minor">Marca solo lo que ya te alcanza en casa. Lo demás seguirá pendiente. Guardaremos tu respuesta para esta lista, sin inventar cantidades ni gastos. Al recalcular el menú podrás revisarlo de nuevo.</p>'+groups,'Actualizar lista'))
+ document.querySelector('#market-form button').classList.add('importconfirm')
+}
