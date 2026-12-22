@@ -7,10 +7,12 @@ import {kitchen, shoppingPeriod, kitchenAction, handleMarket, restoreQuery} from
 import {upgrade} from './data/menu.js';
 import {cook, stock, list as marketList, syncPurchases} from './lib/market.js';
 import { recipes, recipeDetail } from './screens/recipes.js';
-import { training } from './screens/training.js';
+import {installUpdates} from './lib/updates.js';
+import {training,trainingAction,trainingSubmit,tick,variantChange,resetTraining,selectTrend} from './screens/training.js';
 import { health } from './screens/health.js';
 import { localDate } from './lib/dates.js';
-import { loadData, saveData, isValidBackup, downloadFullBackup, restoreBackupPhotos, saveReceiptPhoto, readReceiptPhoto, deleteReceiptPhoto } from './lib/storage.js';
+import {mergeTraining} from './lib/mergeTraining.js';
+import { previousData, loadData, saveData, isValidBackup, downloadFullBackup, restoreBackupPhotos, saveReceiptPhoto, readReceiptPhoto, deleteReceiptPhoto } from './lib/storage.js';
 import { compressReceiptPhoto } from './lib/receiptPhoto.js';
 import { toggleMission, levelInfo, totalXP } from './lib/progress.js';
 import { addToPantry, enoughForRecipe } from './lib/planner.js';
@@ -39,7 +41,8 @@ let state:AppData = initialData();
 let current:Tab='shop';
 let stable:AppData;
 let toastTimer:number;
-let routine='A';
+let updater:ReturnType<typeof installUpdates>;
+window.setInterval(tick,1000);
 let saving=false;
 let lastModalFocus:HTMLElement|null=null;
 const root=document.querySelector<HTMLDivElement>('#app')!;
@@ -54,7 +57,12 @@ function toast(message:string,error=false,undo=false):void {
  toastRoot.className=message?'toast visible '+(error?'toast-error':''):'toast';
  if(message)toastTimer=window.setTimeout(()=>toastRoot.classList.remove('visible'),undo?5500:3200);
 }
+function gymAPI(){
+ return {go,commit,showModal,modalHeading,closeModal,render,toggle:()=>{toggleMission(state,localDate(),'movilidad');return commit('Movilidad actualizada')},
+ saveQuiet:async()=>{try{await saveData(state)}catch{toast('Error al guardar el descanso',true)}}}
+}
 function go(t:string){
+ if(t==='training')resetTraining();
  current=TABS.find(x=>x.id===t)?.id??'shop';closeModal();render(true);
 }
 function render(resetScroll=false):void {
@@ -63,12 +71,12 @@ function render(resetScroll=false):void {
  const scroll=window.scrollY,xp=levelInfo(totalXP(state));
  const initials=esc((state.settings.name||'Mi Salud').split(' ').map(w=>w.charAt(0)).join('').slice(0,2).toUpperCase());
  const count=marketList(state).filter((x:{checked?:boolean})=>!x.checked).length;
- const nav=(t:typeof TABS[number],mobile=false)=>`<button class="nav-item ${current===t.id?'active':''}" data-action="go" data-tab="${t.id}" aria-current="${current===t.id?'page':'false'}">${icon(t.icon,21)} <span>${mobile?(({planner:'Menú',shop:'Compra',pantry:'Despensa'} as Partial<Record<Tab,string>>)[t.id]||t.label):t.label}</span>${!mobile&&t.id==='shop'&&count?'<em>'+count+'</em>':''}</button>`
+ const nav=(t:typeof TABS[number],mobile=false)=>`<button class="nav-item ${current===t.id?'active':''}" data-action="go" data-tab="${t.id}" aria-current="${current===t.id?'page':'false'}">${icon(t.icon,21)} <span>${mobile?(({planner:'Menú',shop:'Compra',pantry:'Despensa',training:'Gym'} as Partial<Record<Tab,string>>)[t.id]||t.label):t.label}</span>${!mobile&&t.id==='shop'&&count?'<em>'+count+'</em>':''}</button>`
  const links=TABS.map((t,i)=>(['GENERAL','ALIMENTACIÓN','','','','','','','ACTIVIDAD'][i]?'<small class="cap">'+['GENERAL','ALIMENTACIÓN','','','','','','','ACTIVIDAD'][i]+'</small>':'')+nav(t)).join('')
- const body=kitchen(state,current,{render,showModal,modalHeading,closeModal,go,toast,commit,markDone},resetScroll)??(current==='assistant'?pantry(state,voiceOpen):current==='expenses'?expenses(state):current==='home'?dashboard(state):current==='recipes'?recipes(state):current==='training'?training(state,routine):health(state))
- root.innerHTML=`<aside><div class="brand">${logo}</div><nav>${links}</nav><button data-action="go" data-tab="health" class="user"><span>${initials}</span><div><b>${esc(state.settings.name||"Mi perfil")}</b><small>Nivel ${xp.level} · ${xp.earned} XP · v1.1</small></div>${icon('settings')}</button></aside>
+ const body=kitchen(state,current,{render,showModal,modalHeading,closeModal,go,toast,commit,markDone},resetScroll)??(current==='assistant'?pantry(state,voiceOpen):current==='expenses'?expenses(state):current==='home'?dashboard(state):current==='recipes'?recipes(state):current==='training'?training(state):health(state))
+ root.innerHTML=`<aside><div class="brand">${logo}</div><nav>${links}</nav><button data-action="go" data-tab="health" class="user"><span>${initials}</span><div><b>${esc(state.settings.name||"Mi perfil")}</b><small>Nivel ${xp.level} · ${xp.earned} XP · v1.2</small></div>${icon('settings')}</button></aside>
  <main id="main-content"><header><div class="brand">${logo}</div>${current==="shop"?shoppingPeriod(state):`<div class="dateline">${icon('calendar',17)} ${new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long'}).format(new Date()).replace(/^./,z=>z.toUpperCase())}</div>` }<div class="spacer"></div><button class="local" data-action="go" data-tab="health">${icon('save',16)} Datos locales</button><button class="mobile" aria-label="Mi progreso" data-action="go" data-tab="health">${initials}</button></header>${body}</main>
- <nav class="bottom">${['home','planner','shop','pantry'].map(k=>nav(TABS.find(t=>t.id===k)!,true)).join('')}<button class="nav-item ${['prices','expenses','assistant','recipes','health','training'].includes(current)?'active':''}" data-action="more">${icon('more')}Más</button></nav>`
+ <nav class="bottom">${['home','planner','shop','pantry','training'].map(k=>nav(TABS.find(t=>t.id===k)!,true)).join('')}<button class="nav-item ${['prices','expenses','assistant','recipes','health'].includes(current)?'active':''}" data-action="more">${icon('more')}Más</button></nav>`
 
  window.scrollTo(0,resetScroll?0:scroll);
  if(lastAssistantReply && current==='assistant')showAssistantReply(lastAssistantReply);
@@ -76,7 +84,7 @@ function render(resetScroll=false):void {
 async function commit(message='Guardado',undo=false):Promise<void>{
  saving=true;
  try {syncPurchases(state);await saveData(state);stable=structuredClone(state);render();toast(message,false,undo);}
- catch(err){ console.error(err);if(stable)state=structuredClone(stable);render();toast('No se pudo guardar. Comprueba el espacio disponible.',true); }
+ catch(err){ console.error(err);if(stable)state=structuredClone(stable);render();toast('No se guardó el cambio. Recarga si usaste otra pestaña y comprueba el espacio disponible.',true); }
  finally{saving=false;}
 }
 function showModal(content:string):void {
@@ -477,10 +485,12 @@ function buyMissing(name:string,qty:number,unit:Unit):void {
   void commit('Compra añadida a la despensa');
 }
 async function act(action:string,el:HTMLElement):Promise<void>{
+  if(['check-update','later-update','apply-update'].includes(action)){if(action==='check-update')closeModal();return updater(action);}
+  if(action.startsWith('fit-')){await trainingAction(action.slice(4),el,state,gymAPI());return;}
   const id=el.dataset.id??'';
   switch(action){
     case 'go':go(el.dataset.tab??'shop');break;
-    case 'more':showModal(modalHeading('Más opciones','Mi Salud · v1.1')+TABS.slice(4).map(t=>`<button class="rowbtn" data-action="go" data-tab="${t.id}">${icon(t.icon)} ${t.label}</button>`).join(''));break;
+    case 'more':showModal(modalHeading('Más opciones','Mi Salud · v1.2')+'<button type="button" class="rowbtn" data-action="check-update">'+icon('download')+' Buscar actualizaciones</button>'+TABS.slice(4).filter(t=>t.id!=='training').map(t=>`<button class="rowbtn" data-action="go" data-tab="${t.id}">${icon(t.icon)} ${t.label}</button>`).join(''));break;
     case 'toggle-mission':{if(!missions.some(x=>x.id===id))return;toggleMission(state,localDate(),id);await commit('Progreso actualizado');break;}
     case 'new-pantry':openPantry();break;
     case 'open-store-comparison':openStoreComparison(el.dataset.product);break;
@@ -617,12 +627,10 @@ async function act(action:string,el:HTMLElement):Promise<void>{
       await commit('Táper consumido');break;
     }
     case 'plan-servings':openServings(id);break;
-    case 'select-routine':routine=id;render();break;
-    case 'log-workout':{
-      if(!['A','B','C','CASA'].includes(id))return;
-      const today=localDate();const prev=state.workouts.find(x=>x.date===today);
-      if(prev){prev.routineId=id;}else state.workouts.push({date:today,routineId:id,note:''});
-      markDone('fuerza');await commit('Entrenamiento registrado · +40 XP');break;
+    case 'prior-copy':{
+      const data=await previousData();
+      if(!data){toast('No se encontró una copia anterior en este navegador.');return;}
+      await downloadFullBackup(data,'antes-de-gym');toast('Copia anterior exportada');return;
     }
     case 'export':await downloadFullBackup(state);toast('Copia con fotografías exportada');break;
     case 'close-modal':closeModal();break;
@@ -630,6 +638,7 @@ async function act(action:string,el:HTMLElement):Promise<void>{
   }
 }
 async function submit(form:HTMLFormElement):Promise<void> {
+  if(form.getAttribute('id')?.startsWith('fit-')){await trainingSubmit(form,state,gymAPI());return;}
   const fd=new FormData(form);const str=(name:string)=>String(fd.get(name)??'').trim();const num=(name:string)=>Number(str(name));
   // Consultar el atributo: los campos con name="id" pueden ocultar form.id.
   const formKind=form.getAttribute('id');
@@ -758,6 +767,8 @@ document.addEventListener('input',event=>{
 });
 document.addEventListener('change',event=>{
   const input=event.target as HTMLInputElement|HTMLSelectElement;
+  if(input.id==='fit-trend'){selectTrend(input.value);render();return;}
+  if(input.name==='variant'&&input.form?.id==='fit-variant'){variantChange(input.form,state);return;}
   if(input.matches('select[data-plan]')){
     const id=input.dataset.plan??'',recipeId=input.value;
     const [date,kind]=id.split(':');
@@ -778,6 +789,20 @@ document.addEventListener('change',event=>{
         toast(message,true);
       });
     }
+  }
+  if(input.id==='gym-file'&&input instanceof HTMLInputElement){
+    const file=input.files?.[0];input.value='';
+    if(!file)return;
+    if(file.size>200_000_000){toast('La copia es demasiado grande.',true);return;}
+    void file.text().then(text=>{
+      if(saving)throw Error('Espera al guardado e inténtalo otra vez.');
+      const {next,sessions,extras,active}=mergeTraining(state,JSON.parse(text));
+      if(!sessions&&!extras&&!active){toast('No hay registros nuevos de Gym para añadir.');return;}
+      if(!confirm('Se añadirán '+sessions+' sesiones, '+extras+' ajustes o registros complementarios'+(active?' y una sesión abierta':'')+'. Se conservarán la compra y la despensa. ¿Continuar?'))return;
+      state=next;
+      return commit('Datos de Gym incorporados');
+    }).catch(err=>toast(err instanceof Error?err.message:'Copia de Gym no válida',true));
+    return;
   }
   if(input.id==='backup-file' && input instanceof HTMLInputElement){
     const file=input.files?.[0];if(!file)return;
@@ -823,6 +848,8 @@ async function boot():Promise<void>{
   },6500);
   try{
     state=upgrade(await loadData());stable=structuredClone(state);loaded=true;clearTimeout(stalled);
+    if(state.fit?.active||location.hash==='#gym'){current='training';resetTraining();}
+    if(location.hash==='#gastos')current='expenses';
     render();
   }catch(err){
     clearTimeout(stalled);
@@ -832,10 +859,7 @@ async function boot():Promise<void>{
     waiting?.querySelector<HTMLButtonElement>('#startup-retry')?.addEventListener('click',()=>window.location.reload());
     return;
   }
-  if('serviceWorker' in navigator && (location.protocol==='https:' || location.hostname==='localhost')){
-    // No forzar recargas en "controllerchange": las instalaciones antiguas
-    // podían quedar atrapadas en una secuencia de actualizaciones/reinicios.
-    navigator.serviceWorker.register('./service-worker.js').catch(err=>console.warn('PWA sin modo sin conexión',err));
-  }
+  updater=installUpdates(toast,()=>saving);
 }
+window.addEventListener('hashchange',()=>{if(location.hash==='#gym')go('training');else if(location.hash==='#gastos')go('expenses');});
 void boot();

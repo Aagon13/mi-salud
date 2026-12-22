@@ -9,6 +9,7 @@ mkdirSync(dist,{recursive:true});
 execFileSync('tsc',['-p','tsconfig.json'],{cwd:root,stdio:'inherit'});
 cpSync(join(root,'public'),dist,{recursive:true});
 const html=readFileSync(join(root,'index.html'),'utf8')
+  .replace('<head>','<head><meta name="mi-salud-build" content="'+deploymentVersion+'"/>')
   .replace('./assets/main.js','./assets/main.js?v='+deploymentVersion)
   .replace('./assets/styles.css','./assets/styles.css?v='+deploymentVersion);
 writeFileSync(join(dist,'index.html'),html);
@@ -24,26 +25,28 @@ function collect(folder){for(const entry of readdirSync(folder,{withFileTypes:tr
 collect(dist);
 assets.push('./');
 assets.push('./assets/main.js?v='+deploymentVersion,'./assets/styles.css?v='+deploymentVersion);
-const version='mi-salud-v1-'+Date.now();
+writeFileSync(join(dist,'version.json'),JSON.stringify({build:deploymentVersion}));
+const version='mi-salud-v12-'+Date.now();
 const worker=`const CACHE=${JSON.stringify(version)};
 const ASSETS=${JSON.stringify(assets)};
-self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting()));});
+self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})))).then(()=>self.skipWaiting()));});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE && key.startsWith('mi-salud-')).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return;
   const url=new URL(event.request.url);
   if(url.origin!==self.location.origin || !url.href.startsWith(self.registration.scope))return;
+  if(url.pathname.endsWith('/version.json'))return;
   // Always check online for updated pages; retain offline fallback for installed PWAs.
-  if(event.request.mode==='navigate') { event.respondWith(fetch(event.request).catch(()=>caches.match('./index.html'))); return; }
+  if(event.request.mode==='navigate') { event.respondWith(fetch(event.request,{cache:'no-store'}).catch(()=>caches.match('./index.html'))); return; }
   // JS and CSS must be network-first so a prior cache cannot hold on to the buggy dialog.
   if(/\\.(?:js|css)$/.test(url.pathname)){
-    event.respondWith(fetch(event.request).then(resp=>{
+    event.respondWith(fetch(event.request,{cache:'no-cache'}).then(resp=>{
       if(resp.ok){const copy=resp.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}
       return resp;
     }).catch(()=>caches.match(event.request).then(cached=>cached||Response.error())));
     return;
   }
-  event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request).then(resp=>{
+  event.respondWith(caches.match(event.request).then(cached=>cached||fetch(event.request,{cache:'no-cache'}).then(resp=>{
     if(resp.ok){const copy=resp.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}
     return resp;
   }).catch(()=>event.request.mode==='navigate'?caches.match('./index.html'):Response.error())));

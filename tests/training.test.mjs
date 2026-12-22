@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict'
+import {upgrade} from '../dist/assets/data/menu.js'
+import {initialData} from '../dist/assets/data/seed.js'
+import {empty,start,finish,total,done,schedule,build,record,volume,advice} from '../dist/assets/lib/strength.js'
+import {isValidBackup} from '../dist/assets/lib/storage.js'
+import {training} from '../dist/assets/screens/fitness.js'
+import {localDate} from '../dist/assets/lib/dates.js'
+const s=upgrade(initialData())
+s.workouts.push({date:localDate(),routineId:'B'})
+assert.ok(isValidBackup(s))
+const foods=structuredClone(s.plan)
+assert.equal(schedule(s).next,'A')
+s.fit=empty()
+for(let i=0;i<48;i++){
+ const id='ABC'[i%3]
+ const p=schedule(s)
+ assert.equal(p.week,1+Math.floor(i/3));assert.equal(p.next,id)
+ const a=s.fit.active=start(s,id)
+ assert.equal(total(a),i<3?14:i<6?17:[20,19,20][i%3])
+ while(done(a)<total(a)){
+ const e=a.rows[a.index]
+ record(a,{kg:40,reps:e.hi,rir:a.rir})
+ assert.ok(!training(s).includes('undefined'))
+ }
+ assert.ok(isValidBackup(JSON.parse(JSON.stringify(s))))
+ finish(s,true)
+}
+assert.deepEqual(s.plan,foods)
+assert.equal(schedule(s).week,16)
+assert.equal(s.completions[localDate()].length,1)
+let rows=build(s,'A'),expected=volume(['A','B','C'].flatMap(id=>build(s,id)),true)
+assert.equal(expected.Pecho,10);assert.equal(expected.Espalda,10);assert.equal(expected['Cuádriceps'],10)
+assert.equal(advice(s,rows[0]).load,42.5)
+s.fit.active=start(s,'CASA');record(s.fit.active,{kg:0,reps:9,rir:2});finish(s,true)
+assert.equal(schedule(s).count,48)
+s.fit.choices.B1=1
+s.fit.active=start(s,'B')
+let a=s.fit.active;a.index=1
+for(let i=0;i<4;i++)record(a,{kg:25,reps:10,rir:2})
+finish(s,false)
+assert.equal(advice(s,build(s,'B')[1]).load,22.5)
+assert.equal(advice(s,build(s,'B')[1]).flag,'up')
+assert.ok(isValidBackup(s))
+s.workouts.at(-1).rows[1].sets[0].kg=-5
+assert.equal(isValidBackup(s),false)
+console.log('OK · 48 sesiones, variantes, asistencia, volumen, historial anterior y copias')
+import {mergeTraining} from '../dist/assets/lib/mergeTraining.js'
+const phone=upgrade(initialData())
+phone.pantry.push({id:'i',name:'Producto',quantity:1,unit:'ud'})
+phone.market.bills.push({id:'previous',items:[],date:localDate()})
+const other=upgrade(initialData());other.fit=empty()
+other.fit.active=start(other,'B')
+record(other.fit.active,{kg:10,reps:8,rir:2});finish(other,true)
+const {next}=mergeTraining(phone,other)
+assert.deepEqual(next.market,phone.market)
+assert.deepEqual(next.pantry,phone.pantry)
+assert.equal(next.workouts.length,1)
+assert.equal(mergeTraining(next,other).sessions,0)
+assert.equal(isValidBackup(next),true)

@@ -1,7 +1,15 @@
+import {validateFit} from './strength.js';
 import { initialData } from '../data/seed.js';
 import type { AppData } from '../types.js';
 const DB='mi-salud-data', STORE='documents', KEY='app-state';
 const PHOTOS='receipt-photos';
+const SNAPSHOT='before-gym-1.2', REVISION='state-revision';
+let loaded=false,revision=0;
+export function previousData():Promise<AppData|undefined>{
+ return dbAction('readonly',(store,done)=>{
+   const r=store.get(SNAPSHOT);r.onsuccess=()=>done(r.result);
+ });
+}
 let saveQueue:Promise<unknown>=Promise.resolve();
 
 function dbOpen():Promise<IDBDatabase> {
@@ -31,15 +39,30 @@ async function dbAction<T>(mode:IDBTransactionMode,task:(store:IDBObjectStore,fi
 }
 export async function loadData():Promise<AppData> {
   const data=await dbAction<AppData|undefined>('readonly',(store,done)=>{
+    const rev=store.get(REVISION);
+    rev.onsuccess=()=>{revision=rev.result||0;};
     const req=store.get(KEY); req.onsuccess=()=>done(req.result as AppData|undefined);
   });
-  return data && data.version===1 ? data : initialData();
+  if(data!==undefined && data?.version!==1)throw Error('Formato diferente. No se modificarán los datos.');
+  loaded=true;
+  return data??initialData();
 }
 export async function saveData(data:AppData):Promise<void> {
+  if(!loaded)throw Error('Primero se deben leer los datos.');
   const snapshot=structuredClone(data);
   saveQueue=saveQueue.catch(()=>undefined).then(()=>dbAction<void>('readwrite',(store,done)=>{
-    const req=store.put(snapshot,KEY); req.onsuccess=()=>done(undefined);
-  }));
+    const rev=store.get(REVISION);
+    rev.onsuccess=()=>{
+      if((rev.result||0)!==revision){store.transaction.abort();return;}
+      if(!revision){
+        const prev=store.get(KEY);
+        prev.onsuccess=()=>{if(prev.result)store.put(prev.result,SNAPSHOT);};
+      }
+      store.put(snapshot,KEY);
+      store.put(revision+1,REVISION);
+      done(undefined);
+    };
+  })).then(()=>{revision++;});
   await saveQueue;
 }
 export function isValidBackup(data:unknown): data is AppData {
@@ -47,6 +70,7 @@ export function isValidBackup(data:unknown): data is AppData {
   const x=data as Partial<AppData>;
   if(!Array.isArray(x.plan)||!x.plan.every(p=>p&&typeof p.id==='string'&&typeof p.recipeId==='string'&&
     /^\d{4}-\d{2}-\d{2}$/.test(p.date)&&Number.isFinite(p.servings)&&p.servings>0))return false;
+  try{if(!Array.isArray(x.workouts)||!validateFit(x))return false;}catch{return false;}
   if(x.market){
     const m=x.market;
     if(!Number.isFinite(m.budget)||m.budget<=0||!Array.isArray(m.exclude)||!m.overrides||
@@ -102,7 +126,7 @@ function blobToDataURL(blob:Blob):Promise<string>{
     reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob);
   });
 }
-export async function downloadFullBackup(data:AppData):Promise<void>{
+export async function downloadFullBackup(data:AppData,kind='copia'):Promise<void>{
   const photos:Record<string,string>={};
   for(const receipt of data.receipts??[]){
     const blob=await readReceiptPhoto(receipt.id);
@@ -112,7 +136,7 @@ export async function downloadFullBackup(data:AppData):Promise<void>{
   const payload=new Blob([JSON.stringify(backup)],{type:'application/json'});
   const a=document.createElement('a');
   a.href=URL.createObjectURL(payload);
-  a.download='mi-salud-copia-'+new Date().toISOString().slice(0,10)+'.json';
+  a.download='mi-salud-'+kind+'-'+new Date().toISOString().slice(0,10)+'.json';
   document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }

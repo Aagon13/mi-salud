@@ -15,6 +15,7 @@ export function dashboard(s:AppData):string {
   return `
     <section class="page-intro"><div class="eyebrow">TU CENTRO DE CONTROL</div>
       <h1>Tu progreso, un día a la vez.</h1><p>Lo importante no es hacerlo perfecto, sino volver mañana.</p></section>
+    <button data-action="go" data-tab="training" class="btn btn-primary btn-wide fit-shortcut">${icon('dumbbell',20)} ${s.fit?.active?'Continuar mi sesión':'Abrir entrenamiento'}</button>
     <div class="hero-card card">
       <div class="hero-top"><div class="avatar">${icon('trophy',30)}</div><div><div class="eyebrow">AVENTURA PERSONAL</div><h2>Mi Salud <span class="level-tag">Nivel ${overall.level}</span></h2></div><span class="hero-spark">✦</span></div>
       <div class="progress-label"><span>PROGRESO GENERAL</span><b>${overall.earned} / ${overall.needed} XP</b></div>

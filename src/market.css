@@ -208,3 +208,92 @@ main .section-heading h2{margin:0}
 #market-form .importconfirm{position:sticky;bottom:0;box-shadow:0 6px 0 8px white;z-index:2}
 @media(max-width:375px){.loadcart button{font-size:.84rem;gap:3px}}
 
+/* Registro de entrenamiento */
+.fit-shortcut{margin-bottom:18px}
+.fit-title,.fit-line,.fit-week,.fit-rest,.fit-row,.fit-ribbon,.fit-tabs{display:flex;align-items:center;gap:12px}
+.fit-title,.fit-line,.fit-week{justify-content:space-between}
+.fit-title{flex-wrap:wrap;gap:6px;margin-bottom:18px}
+.fit-title small{font-weight:600;color:var(--deep);background:#def0e7;border-radius:20px;padding:6px 12px}
+.fit-tabs{border-bottom:1px solid #d6e0d9;gap:24px;margin:0 0 20px}
+.fit-tabs button{font-weight:600;font-size:.96rem;padding:10px 6px 12px;border-bottom:3px solid transparent;color:#5e716b}
+.fit-tabs button.on{border-color:var(--green);color:var(--green)}
+.fit-grid{display:grid;grid-template-columns:1.12fr 1fr;gap:20px;align-items:start}
+.fit-grid>*{min-width:0}
+.fit h2{margin-bottom:6px}
+.fit p{margin:8px 0 14px}
+.fit .card>p:last-child{margin-bottom:0}
+.fit .fit-hero{background:linear-gradient(125deg,#d9f3e5,#f2f7e3);border:1px solid #cfe7d9;padding:clamp(18px,3vw,30px)}
+.fit-hero h2{font-size:clamp(1.48rem,3vw,2rem);line-height:1.16;letter-spacing:-.04em;margin:12px 0 6px}
+.fit-hero p{color:#365b4e}
+.fit-over{font-size:.77rem;letter-spacing:.085em;color:var(--deep);font-weight:700}
+.fit-ribbon{gap:6px;margin:20px 0}
+.fit-ribbon button{flex:1;background:#ffffffa8;padding:11px 2px;color:var(--deep);font-weight:600;font-size:.875rem;border-radius:10px;box-shadow:inset 0 0 0 1px #cbddcd}
+.fit-ribbon .on{color:white;background:var(--deep);box-shadow:none}
+.fit-hero .btn,.fit-live .btn-primary{min-height:51px;font-size:1rem}
+.fit-link{display:block;color:var(--deep);text-align:center;margin:10px auto 0;font-weight:600;min-height:38px;font-size:.94rem}
+.fit-count{display:grid;grid-template-columns:repeat(3,1fr);margin:18px 0 0;gap:14px}
+.fit-count strong{font-size:1.5rem;display:block;margin:3px 0 8px}
+.fit-count strong small{display:inline;font-size:1rem;font-weight:500}
+.fit-track{border-radius:8px;background:#e6eee9;height:7px;overflow:hidden}
+.fit-track i{height:100%;display:block;background:var(--green);border-radius:8px}
+.fit-line{padding:10px 0;gap:8px}
+.fit-line>div:last-child{text-align:right}
+.fit-line>div:first-child{flex-shrink:0;max-width:66%}
+.fit-line+.fit-line,.fit-row+.fit-row{border-top:1px solid var(--line)}
+.fit .btn-wide:not(:first-child){margin-top:12px}
+.fit .fit-line h2{margin:0;line-height:1.2}
+.fit .fit-line .btn{padding:10px 14px}
+.fit-row{text-align:left;padding:14px 0;width:100%;font-size:.96rem}
+.fit-row:hover{background:#f1faf5}
+.fit-row>b{font-size:.875rem;color:var(--deep);white-space:nowrap}
+.fit-row>.icon{color:var(--muted)}
+.fit-name{flex:1}
+.fit-num{width:28px;height:28px;display:grid;place-items:center;border-radius:9px;color:var(--green);background:var(--soft);font-size:.9rem;font-weight:600}
+.fit-num.checked{background:var(--green);color:white}
+.fit-live>.fit-line:first-child{padding-top:0}
+.fit-live>.fit-track{margin-bottom:14px}
+.fit-live .fit-line+p{margin-top:0}
+.fit-rest{padding:10px 12px;gap:7px;background:#153e34;color:white;border-radius:12px;margin:12px 0;font-variant-numeric:tabular-nums}
+.fit-rest .text-link{color:#acf4c4;margin-left:auto;min-height:32px}
+.fit-note,.fit-advice{border-radius:11px;padding:12px;background:#e8f4ec;color:var(--deep);font-size:.94rem}
+.fit-advice{margin:12px 0}
+.fit-inputs{display:grid;gap:9px;margin:12px 0}
+.fit-step{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.fit-step label{font-size:.94rem;font-weight:600}
+.fit-step>div{display:grid;grid-template-columns:45px minmax(58px,1fr) 45px;width:62%;max-width:250px;align-items:center;border-radius:12px;border:1px solid #ccddd3;overflow:hidden}
+.fit-step button{height:46px;color:var(--deep);background:#e8f5ee;display:grid;place-items:center}
+.fit-step input{font-size:1.15rem;font-weight:650;text-align:center;padding:6px 0;border:0;border-radius:0;appearance:textfield}
+.fit-step input::-webkit-inner-spin-button,.fit-step input::-webkit-outer-spin-button{appearance:none;margin:0}
+.fit-step :focus-visible{outline-offset:-3px}
+.fit-center{margin-top:10px;text-align:center}
+.fit-week{margin-bottom:16px}
+.fit-volume{margin-bottom:11px}
+.fit-volume .fit-line{padding:5px 0}
+.fit details small{margin-top:6px}
+.fit select{margin-top:12px}
+.fit .routine-tabs button{flex:1;padding:10px 4px;white-space:nowrap}
+.fit .fit-live .text-link{min-height:38px}
+@media(max-width:1060px) and (min-width:901px),(max-width:780px){.fit-grid{display:block}}
+@media(max-width:900px){.bottom button{min-width:0;font-size:clamp(.69rem,3.15vw,.81rem);gap:3px}.bottom button span{white-space:nowrap}.bottom{gap:0}}
+@media(max-width:550px){
+.fit-tabs{gap:0;justify-content:space-between;margin-bottom:14px}
+.fit-tabs button{font-size:.91rem;padding:9px 3px}
+.fit-title{margin-bottom:10px}.fit-title h1{font-size:1.58rem}
+.fit-title small{font-size:.82rem;padding:4px 8px}
+.fit-row{gap:8px}.fit-count{gap:8px}
+.fit .fit-hero{padding:18px 15px}
+.fit .routine-tabs button{font-size:.85rem;padding:10px 4px}
+.fit-ribbon button{font-size:.84rem}.fit-num{width:23px}
+.fit-rest{font-size:.92rem}.fit .fit-line .btn{padding:9px 11px}
+}
+.fit-photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.fit-photos img{width:100%;border-radius:8px;display:block}
+.fit-photos .fit-line{font-size:.875rem;padding:3px 0}
+.version-banner:not([hidden]){display:flex;position:fixed;inset:auto 12px calc(88px + env(safe-area-inset-bottom)) 12px;margin:auto;max-width:510px;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border:1px solid #a8d7bf;background:white;box-shadow:0 6px 24px #102f221f;border-radius:16px;z-index:7;color:var(--deep);font-weight:600}
+.version-banner button{flex-shrink:0}
+.version-banner .btn{padding:10px 12px}
+.release-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:8px 0}
+.release-card .btn{margin:8px 0}
+.release-card .minor{margin:8px 0}
+#main-content .fit .fit-step input{color:var(--ink);background:white}
+@media(min-width:901px){.version-banner:not([hidden]){bottom:25px}}
