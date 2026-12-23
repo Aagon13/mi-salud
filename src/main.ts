@@ -73,6 +73,7 @@ function go(t:string){
 function render(resetScroll=false):void {
  const voiceOpen=root.querySelector<HTMLDetailsElement>('.pantry-voice')?.open??(current==='assistant');
  syncPurchases(state);
+ const previousTab=root.querySelector<HTMLElement>(".dock .active")?.offsetLeft
  const scroll=window.scrollY
  const opened=current==='home'&&root.querySelector<HTMLDetailsElement>('#missions')?.open
  const mode=current==='home'?'home':current==='training'?'gym':current==='health'?'health':'food'
@@ -85,6 +86,11 @@ function render(resetScroll=false):void {
  const heading=mode==='home'?`<div><h1 class="wordmark">${logo}</h1><p class="hub-date">${today}</p></div>`:`<button class="hub-back" type="button" aria-label="Volver" data-action="hub-back">${icon('left',21)}</button><strong>${title}</strong>`
  const body=kitchen(state,current,{render,showModal,modalHeading,closeModal,go,toast,commit,markDone},resetScroll)??(current==='assistant'?pantry(state,voiceOpen):current==='expenses'?expenses(state):current==='home'?dashboard(state):current==='recipes'?recipes(state):current==='training'?training(state):health(state))
  root.innerHTML=`<main id="main-content"><header class="hub-header">${heading}<div class="spacer"></div>${mode==='food'?'<button class="hub-back" type="button" aria-label="Comparar precios" data-action="go" data-tab="prices">'+icon('tag',19)+'</button>':''}<button type="button" class="hub-back" aria-label="Ajustes y copias" data-action="more">${icon('settings',21)}</button></header>${current==='shop'?shoppingPeriod(state):''}${body}</main>${foodNav}`
+ const selected=root.querySelector<HTMLElement>('.dock .active')
+ if(selected&&previousTab!==undefined&&previousTab!==selected.offsetLeft){
+   selected.style.setProperty('--shift',(previousTab-selected.offsetLeft)+'px')
+   selected.classList.add('glide')
+ }
  if(opened)root.querySelector<HTMLDetailsElement>('#missions')!.open=true
 
  window.scrollTo(0,resetScroll?0:scroll);
@@ -509,7 +515,7 @@ async function act(action:string,el:HTMLElement):Promise<void>{
     }
     case 'more':{
       const link=(key:Tab,label:string,symbol:string)=>'<button class="rowbtn" data-action="go" data-tab="'+key+'">'+icon(symbol)+' '+label+'</button>'
-      showModal(modalHeading('Ajustes','Mi Salud · v1.3')+
+      showModal(modalHeading('Ajustes','Mi Salud · v1.3.1')+
         link('health','Peso, sueño y perfil','heart')+
         '<button class="rowbtn" data-action="export">'+icon('save')+' Exportar copia completa</button>'+
         '<button type="button" class="rowbtn" data-action="check-update">'+icon('download')+' Buscar actualizaciones</button>'+

@@ -35,3 +35,17 @@ test('Los méritos cuentan días distintos y respetan la experiencia original',(
  assert.equal(new Set([1,3,6,10].map(buddy)).size,4)
  assert.equal(buddy(2),buddy(1))
 })
+test('Las cuatro formas muestran el siguiente umbral sin reiniciar la XP',()=>{
+ const s=initialData()
+ const expected=[[0,1,'500 XP para Impulso'],[500,3,'1500 XP para Vuelo'],[2000,6,'3400 XP para Corona'],[5400,10,'Evolución máxima']]
+ for(const [xp,lvl,message] of expected){
+  s.completions=Object.fromEntries(Array.from({length:xp/10},(_,i)=>[new Date(2023,0,i+1).toISOString().slice(0,10),['plan']]))
+  assert.equal(levelInfo(xp).level,lvl)
+  const html=evolution(s,'').body
+  assert.ok(html.includes(message))
+  assert.equal(html.match(/evo-stage current/g).length,1)
+  assert.equal(html.match(/class="buddy"/g).length,4)
+  const ids=[...html.matchAll(/ id="([^"]+)"/g)].map(m=>m[1])
+  assert.equal(ids.length,new Set(ids).size)
+ }
+})

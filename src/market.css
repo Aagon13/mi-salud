@@ -458,3 +458,48 @@ body[data-area=food] .page-intro{margin-bottom:16px}
 body[data-area=food] .seg button[aria-pressed=true]{color:white;background:#065b43}
 body[data-area=food] .meal.optional{opacity:1}
 @media(min-width:730px){.grove .portal-art{right:1%}}
+
+/* Floating translucent controls. Keep opaque surfaces as the fallback. */
+body[data-area] .dock{
+ --lens:linear-gradient(155deg,#ffffff95,#e0fff183 50%,#ffffff70);
+ --edge:#ffffffd9;
+ border-radius:42px;isolation:isolate;overflow:hidden;
+ box-shadow:inset 0 1px 1px #fff, inset 0 -1px 1px #ffffff90,0 6px 26px #162b3530,0 2px 6px #0e4b4912;
+}
+body[data-area=gym] .dock{
+ --lens:linear-gradient(155deg,#e1ff9d59,#d3fc7624 55%,#cfff711a);
+ --edge:#e5ffac91;
+ border-color:#ffffff55;box-shadow:inset 0 1px 1px #ffffff78,inset 0 -1px 1px #ffffff38,0 8px 26px #0005;
+}
+body[data-area] .dock .nav-item{border-radius:34px;background:transparent;color:#243f36;position:relative;font-size:clamp(.65rem,2.96vw,.85rem)}
+body[data-area=gym] .dock .nav-item{color:#f3f5f8}
+body[data-area] .dock .nav-item.active{color:#005335;font-weight:750}
+body[data-area=gym] .dock .nav-item.active{color:#dbff88}
+.dock .active:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:var(--lens);border:1px solid var(--edge);border-radius:inherit;box-shadow:inset 1px 1px 1px #ffffff73,inset -1px -1px 3px #ffffff38,0 2px 6px #0d352916}
+.dock .active svg{stroke-width:2.35}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ body[data-area] .dock,.hub-back,.portal,.player-panel,.daily{-webkit-backdrop-filter:blur(23px) saturate(170%);backdrop-filter:blur(23px) saturate(170%)}
+ body[data-area=food] .dock{background:linear-gradient(150deg,#ffffffaa,#edfff587 60%,#ffffff96)}
+ body[data-area=gym] .dock{background:linear-gradient(145deg,#191f26c7,#20242bc2 65%,#333944db)}
+ .hub-back,.player-panel,.daily{background:linear-gradient(145deg,#ffffffa3,#ffffff54 65%,#ffffff93);box-shadow:inset 1px 1px 2px #fff9,inset -1px -1px 3px #fff9,var(--lift)}
+ .grove{background:linear-gradient(115deg,#f3ffeda3,#b5f4cba3 55%,#65d6a5a6)}
+ .iron{background:linear-gradient(120deg,#0f141dee,#282d38bd);border-color:#ffffff70}
+ .hub .portal{box-shadow:inset 1px 2px 2px #fffa,inset -1px -2px 3px #fff6,0 12px 26px -16px #2b56564a}
+ .portal-copy i{box-shadow:inset 0 1px 2px #fff9,0 3px 7px #12212122}
+ .hub .portal:before{background:linear-gradient(145deg,#fff3,transparent 45%,#fff2)}
+}
+.evo-grid{display:grid;grid-template-columns:repeat(4,1fr);margin:18px 0 6px;gap:4px}
+.evo-stage{display:flex;flex-direction:column;align-items:center;padding:9px 0;border-radius:16px;min-width:0;font-size:clamp(.73rem,3vw,.93rem);color:#28493e}
+.evo-stage .buddy{width:96%;max-width:96px;margin-bottom:6px}
+.evo-stage:not(.current) .buddy-float{animation:none}
+.evo-stage small{font-size:.72rem;display:block;margin-top:3px;color:#456156}
+.evo-stage.current{background:#def6e9;box-shadow:inset 0 0 0 1px #93d6b7}
+.evo-stage.current small:last-child{font-weight:bold;color:#075c43}
+@media(prefers-reduced-motion:no-preference){
+ .dock .active.glide:before{animation:lens-glide .32s cubic-bezier(.16,.78,.28,1)}
+ @keyframes lens-glide{0%{transform:translateX(var(--shift))}50%{transform:translateX(calc(var(--shift)*.16)) scale(1.13,.91)}85%{transform:scale(.97,1.03)}}
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ body[data-area=food] .dock{background:#f2faf6}
+ body[data-area=gym] .dock{background:#20252d}
+}

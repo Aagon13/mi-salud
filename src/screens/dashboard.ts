@@ -40,7 +40,14 @@ export function evolution(s:AppData,id:string){
  const points=totalXP(s,skill?.[0]),lv=levelInfo(points)
  const days=skill?Object.values(s.completions).filter(ids=>missions.some(m=>m.category===skill[0]&&ids.includes(m.id))).length:0
  const badges=skill?[1,7,30,100].map(n=>`<span class="${days>=n?'met':''}">${days>=n?icon('check',14):''}${n} ${n===1?'día':'días'}</span>`).join(''):''
+ const active=stages.filter(([n])=>n<=lv.level).length-1
+ const next=stages[active+1]
+ const threshold=(n:number)=>50*(n-1)*(n+2)
+ const info=skill?(lv.needed-lv.earned)+' XP para subir':next?(threshold(next[0])-points)+' XP para '+next[1]:'Evolución máxima'
  const detail=skill?missions.filter(m=>m.category===skill[0]).map(m=>`<div class="history-row"><b>${labels[m.id]}</b><span>+${m.xp} XP</span></div>`).join(''):
- stages.map(([n,name])=>`<div class="history-row"><b>${name}</b><span>${n<=lv.level?icon('check',16):''} Nivel ${n}</span></div>`).join('')
- return {title:skill?.[1]||'Evolución',body:`<div class="lv-preview">${skill?icon(skill[2],38):''}<b>Nivel ${lv.level} · ${points} XP</b><span>${lv.needed-lv.earned} XP para subir</span></div>${skill?`<h3 class="badgetitle">Méritos · ${days} ${days===1?'día activo':'días activos'}</h3><div class="milestones">${badges}</div>`:''}${detail}<button class="btn btn-primary btn-wide" data-action="missions">Misiones de hoy</button>`}
+ '<div class="evo-grid">'+stages.map(([n,name],i)=>{
+  const art=buddy(n).replaceAll('id="','id="form'+n+'-').replaceAll('url(#','url(#form'+n+'-')
+  return `<div class="evo-stage ${i===active?'current':''}">${art}<b>${name}</b><small>Nivel ${n}</small><small>${i===active?'Actual':threshold(n)+' XP'}</small></div>`
+ }).join('')+'</div>'
+ return {title:skill?.[1]||'Evolución',body:`<div class="lv-preview">${skill?icon(skill[2],38):''}<b>Nivel ${lv.level} · ${points} XP</b><span>${info}</span></div>${skill?`<h3 class="badgetitle">Méritos · ${days} ${days===1?'día activo':'días activos'}</h3><div class="milestones">${badges}</div>`:''}${detail}<button class="btn btn-primary btn-wide" data-action="missions">Misiones de hoy</button>`}
 }
