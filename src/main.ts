@@ -79,7 +79,8 @@ function render(resetScroll=false):void {
  const opened=current==='home'&&root.querySelector<HTMLDetailsElement>('#missions')?.open
  const mode=current==='home'?'home':current==='training'?'gym':current==='health'?'health':'food'
  document.body.dataset.area=mode
- document.querySelector('meta[name="theme-color"]')?.setAttribute('content',mode==='gym'?'#101b25':mode==='food'?'#eeece8':'#edf5f2')
+ document.body.toggleAttribute('data-kitchen',mode==='food'&&current!=='assistant'&&current!=='expenses')
+ document.querySelector('meta[name="theme-color"]')?.setAttribute('content',mode==='gym'||mode==='food'?'#101b25':'#edf5f2')
  const nav=(id:Tab,label:string)=>`<button type="button" class="nav-item ${current===id?'active':''}" data-action="go" data-tab="${id}" aria-current="${current===id?'page':'false'}">${icon(TABS.find(t=>t.id===id)!.icon,21)}<span>${label}</span></button>`
  const foodNav=mode==='food'?`<nav class="dock" aria-label="Alimentación">${nav('home','Inicio')}${nav('planner','Menú')}${nav('shop','Compra')}${nav('pantry','Despensa')}${nav('recipes','Recetas')}</nav>`:''
  const title=mode==='food'?'Alimentación':mode==='gym'?'Entrenamiento':'Mi perfil'
@@ -524,7 +525,7 @@ async function act(action:string,el:HTMLElement):Promise<void>{
     }
     case 'more':{
       const link=(key:Tab,label:string,symbol:string)=>'<button class="rowbtn" data-action="go" data-tab="'+key+'">'+icon(symbol)+' '+label+'</button>'
-      showModal(modalHeading('Ajustes','Mi Salud · v1.4.0')+
+      showModal(modalHeading('Ajustes','Mi Salud · v1.4.1')+
         link('health','Peso, sueño y perfil','heart')+
         '<button class="rowbtn" data-action="export">'+icon('save')+' Exportar copia completa</button>'+
         '<button type="button" class="rowbtn" data-action="check-update">'+icon('download')+' Buscar actualizaciones</button>'+

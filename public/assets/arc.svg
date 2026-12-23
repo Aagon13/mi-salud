@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 340" preserveAspectRatio="none">
+ <style>#sage:target use:first-child{stroke:#98cbb1}#sage:target use:last-child{stroke:#bde8cf}</style>
  <defs>
   <linearGradient id="t" x1="0" x2=".28" y1="0" y2="1">
    <stop stop-color="#1b3444"/><stop offset=".37" stop-color="#536c7e"/><stop offset=".56" stop-color="#263b4c"/><stop offset=".72" stop-color="#101923"/><stop offset=".89" stop-color="#384455"/><stop offset="1" stop-color="#0b1318"/>
@@ -13,6 +14,6 @@
  <path d="M-15 245C146 162 300 255 454 10" fill="none" stroke="url(#s)" stroke-width="2"/>
  <path d="M-15 250C146 167 300 260 454 15" fill="none" stroke="url(#s)" stroke-width="10" filter="url(#f)"/>
  <path d="M-20 351 Q80 223 207 206 T455 107L455 360H-20Z" fill="#030a0fb8"/>
- <use href="#a" stroke="#d4fb6c" stroke-width="6" opacity=".56" filter="url(#f)"/>
- <use href="#a" stroke="#e1ff84" stroke-width="1.6"/>
+ <g id="sage"><use href="#a" stroke="#d4fb6c" stroke-width="6" opacity=".56" filter="url(#f)"/>
+ <use href="#a" stroke="#e1ff84" stroke-width="1.6"/></g>
 </svg>

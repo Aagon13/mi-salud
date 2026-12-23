@@ -1,5 +1,5 @@
 /* Mobile glass surfaces. Opaque defaults are usable without backdrop filters. */
-body[data-area=gym]{
+body:is([data-area=gym],[data-area=food]){
  --tint:#dbfa79;--panel:#23323f;--surface:linear-gradient(130deg,#d9ebff24,#8ba8c713 60%,#d1e6ff24),#14212b70;
  --thin:#ffffff25;--gleam:#ffffff99;--shade:#0005;--nav:#14212cf5;
  --sheet:linear-gradient(155deg,#8296a54a,#17263261 43%,#8c9dad2e),#09141c80;
@@ -7,29 +7,16 @@ body[data-area=gym]{
  --tab:#f4f8fc;--rim-top:#ffffffe3;--rim-bottom:#c3d6e7ad;
  background:#0b141b;color-scheme:light
 }
-body[data-area=gym]:before{
- background:url('./arc.svg') center bottom/100% min(42svh,470px) no-repeat,
+body:is([data-area=gym],[data-area=food]):before{
+ background:var(--arc,url('./arc.svg')) center bottom/100% min(42svh,470px) no-repeat,
  radial-gradient(ellipse at 82% 21%,#344957,transparent 42%),
  radial-gradient(ellipse at 12% 41%,#293a49,transparent 52%),linear-gradient(160deg,#142330,#0a1219 72%)
-}
-body[data-area=food]{
- --tint:#285441;--tab:#39413f;--nav:#f9f8f6;--shade:#403a3121;
- --sheet:linear-gradient(155deg,#ffffffc4,#f6f4f19e 54%,#fff9),#f4f2ee42;
- --select:linear-gradient(155deg,#fffffff0,#ffffff5e 55%,#fff9),#adc5b47a;
- --rim-top:white;--rim-bottom:#fffc;--gleam:white;--thin:#fff9;
- --ink:#242927;--muted:#606460;--green:#416451;--deep:#324c3f;--line:#35342e17;
- background:#eeece8
-}
-body[data-area=food]:before{
- background:radial-gradient(ellipse at 102% 80%,#cbd1d7,transparent 48%),
- radial-gradient(ellipse at 0% 40%,#ebe0d0,transparent 54%),
- linear-gradient(147deg,#f6f5f2 32%,#deddd9 55%,#faf9f7 56%,#dedbd6 80%,#f4f2ec)
 }
 body:is([data-area=gym],[data-area=food]) .hub-header{margin-bottom:17px}
 body[data-area=gym] .hub-header{display:grid;grid-template-columns:44px 1fr 44px;color:white;text-align:center}
 body[data-area=gym] .hub-header .spacer{display:none}
 body[data-area=gym] .hub-header strong{font-size:1.28rem}
-body[data-area=gym] .hub-back,body[data-area=gym] .fit-title small,.gym-symbol,body[data-area=gym] .fit-week button{
+body:is([data-area=gym],[data-area=food]) .hub-back,body[data-area=gym] .fit-title small,.gym-symbol,body[data-area=gym] .fit-week button{
  background:linear-gradient(143deg,#f8fbff42,#f2faff0f 45%,#bed3e143);
  color:#fff;border:1px solid #fff4;box-shadow:inset 1px 1px 1px #fffa,inset -1px -1px 2px #fff5,0 2px 6px #0002
 }
@@ -56,7 +43,7 @@ body[data-area] .dock button:focus-visible{outline-offset:-3px;outline-color:var
  background:var(--select);border:1px solid var(--thin);box-shadow:inset 1px 1px 2px var(--rim-top),inset -1px -1px 2px var(--rim-bottom),inset 0 -4px 8px #fff2,0 2px 7px var(--shade)
 }
 .dock .active svg{stroke-width:2.4}
-body[data-area=gym] .dock button{text-shadow:0 1px 3px #0007}
+body:is([data-area=gym],[data-area=food]) .dock button{text-shadow:0 1px 3px #0007}
 @media(prefers-reduced-motion:no-preference){
  .tab-enter{animation:tab-in .23s ease-out}
  @keyframes tab-in{from{opacity:.68;translate:0 4px}to{opacity:1;translate:0 0}}
@@ -129,57 +116,129 @@ body[data-area=gym] .dock button{text-shadow:0 1px 3px #0007}
 }
 @media(min-width:781px){.fit .fit-grid{display:grid}}
 
-/* Warm pearl surfaces, with sage reserved for actions and status. */
-body[data-area=food] #main-content{
- --leaf:#3c604e;--glaze:linear-gradient(130deg,#ffffffda,#fffaf5a1);
- --edge:1px solid #ffffffa8;--soft-shadow:inset 1px 1px 1px #fff,inset -1px -1px 2px #ffffff9e,0 5px 16px -10px #423b3233
+/* Same graphite and glass as Training. Sage identifies the active food controls. */
+.hub .portal.grove{
+ color:#fbfffe;border-color:#ffffff75;
+ background:radial-gradient(ellipse at 86% 32%,#667d80,transparent 58%),linear-gradient(125deg,#152532,#273b48)
 }
-body[data-area=food] .hub-back,body[data-area=food] .week-card{color:var(--ink);background:var(--glaze);border-color:#fffe;box-shadow:var(--soft-shadow)}
-body[data-area=food] .topline .btn,body[data-area=food] .btn-primary{background:linear-gradient(145deg,#505655,#303535);border-color:#454a48;color:white}
-body[data-area=food] .days button{color:#515752;border-radius:20px}
-body[data-area=food] .days button.active{background:var(--leaf);box-shadow:0 2px 6px #34333023}
-body[data-area=food] .week-card .weekline .btn,
-body[data-area=food] .ghead .count,body[data-area=food] .stock-row .icon-btn,
-body[data-area=food] .dish .icon-btn,body[data-area=food] .meal-list .icon-btn{
- color:#424846;background:#efefed;border:1px solid #fff9
+.hub .grove i{color:#172924;background:#bfe7ce}
+body[data-area=food]{
+ --tint:#bfe7ce;--accent:linear-gradient(170deg,#d9f3df,#addabe);
+ --glint:inset 1px 1px 2px #ffffff57,inset -1px -1px 2px #ffffff40,0 8px 20px #0002;
+ --bubble:linear-gradient(143deg,#f8fbff35,#f2faff0b 45%,#bed3e12b);
+ --bubble-shadow:inset 1px 1px 1px #ffffff69,inset -1px -1px 2px #fff3,0 2px 6px #0002;
+ --arc:url('./arc.svg#sage')
 }
-body[data-area=food] .week-card .nutri{background:#e5e4e081;color:#414540;border-radius:15px}
-body[data-area=food] .week-card .nutri b{color:#262c2a}
-body[data-area=food] .meal-list .meal small{color:#5d625f}
-body[data-area=food] :is(.meal-list .icon-btn.meal-done,.stock-row [data-action=repeat],.dish[data-ready=true] .icon-btn){background:#e8ebe6;color:#3a5b4b}
-body[data-area=food] .meal-list .meal.taken small{color:#335b42}
-body[data-area=food] .seg{background:#ffffff73;box-shadow:inset 1px 1px 2px #fff,0 1px 4px #3c332c0b}
-body[data-area=food] .seg button{color:#515651}
-body[data-area=food] .seg button[aria-pressed=true]{background:#ffffffdb;box-shadow:0 2px 6px #2928231a,inset 1px 1px 2px #fff;color:#294c3a;font-weight:750}
-body[data-area=food] .banner{background:linear-gradient(122deg,#fffdfaeb,#e9e3dcd9);color:#333935}
-body[data-area=food] .banner :is(.bfoot,.bigmoney small,.btitle){color:#4b524f}
-body[data-area=food] .banner .budgetbar{background:#d6d5cf}
-body[data-area=food] .checkout{background:#343938}
-body[data-area=food] .checkout .btn{background:#f9faf8;color:#284635}
-body[data-area=food] :is(.finder,.storepick select){background-color:#ffffffbc}
-body[data-area=food] .tick{border-color:#858d86}
-body[data-area=food] .checked .tick{background:var(--leaf)}
-body[data-area=food] .modal-card{background:#faf9f7}
-body[data-area=food] .modal-card .field{color:#313935}
+body[data-area=food] .hub-header{color:white;display:grid;grid-template-columns:44px 1fr 44px 44px;gap:7px}
+body[data-area=food] .hub-header .spacer{display:none}
+body[data-area=food] .hub-header strong{text-align:center;padding-left:min(51px,10vw);font-size:clamp(1rem,5vw,1.28rem)}
+body[data-area=food] #main-content{max-width:970px;padding-inline:clamp(12px,3.4vw,27px)}
+/* Scope the dark form controls to the main food screens and their dialogs. */
+body[data-kitchen] :is(#main-content,.modal-card){
+ --leaf:var(--tint);--green:var(--tint);--deep:#f6fafc;--ink:#f7fbff;--muted:#cbd6df;--danger:#ffb5a9;
+ --line:#ffffff26;--soft:#ffffff14;--glaze:var(--panel);--edge:1px solid var(--thin);
+ --soft-shadow:var(--glint);color:var(--ink);color-scheme:dark
+}
+body[data-kitchen] .topline{margin:0 3px 14px}
+body[data-kitchen] .topline h1{font-size:clamp(1.38rem,6.65vw,2.4rem);line-height:1.13}
+body[data-kitchen] :is(.btn,.icon-btn.outline,.finder,.storepick select,.seg,.weekline .btn,.dish .icon-btn,.stock-row .icon-btn,.meal-list .icon-btn){
+ background:var(--bubble);border:1px solid var(--thin);color:var(--ink);box-shadow:var(--bubble-shadow)
+}
+body[data-kitchen] :is(.icon-btn,.pricetag,.bfoot,.bigmoney small,.meal-list .meal small,.meal.optional .recipe-title,.seg button,.week-card .days button,.btitle,.range){color:#e0e9f1}
+body[data-kitchen] :is(.stock-row,.dish,.meal-list) .icon-btn:active{color:#142a21}
+body[data-kitchen] :is(.topline .btn-primary,.days button.active,.checked .tick,.checkout .btn),
+body[data-kitchen] #main-content .btn-primary,body[data-kitchen] .modal-card .btn-primary{
+ background:var(--accent);border:1px solid #e0ffea;color:#14251e;box-shadow:inset 1px 1px 1px #fffd,0 3px 12px #14282023
+}
+body[data-kitchen] :is(.topline .btn-primary,.days button.active,.checked .tick,.checkout .btn){font-weight:700}
+body[data-kitchen] :is(.text-link,.taken small,.dish[data-ready=true] .icon-btn,.stock-row [data-action=repeat],.meal-list .icon-btn.meal-done,.meal-toggle,.green){color:var(--tint)}
+body[data-kitchen] :is(.red,.danger,.btn-danger-outline){color:var(--danger)}
+body[data-kitchen] #main-content :is(.block,.dish,.meal,.week-card,.lunchbox,.banner,.card){
+ background:var(--glaze);border:var(--edge);border-top-color:#ffffff70;box-shadow:var(--soft-shadow)
+}
+body[data-kitchen] #main-content :is(.week-card,.banner){border-radius:26px}
+body[data-kitchen] .week-card .days button[aria-current=date]:not(.active) b{color:var(--tint)}
+body[data-kitchen] .week-card .days button.active{color:#16291f;background:var(--accent);border-radius:17px}
+body[data-kitchen] .week-card .nutri{background:#0b152244;color:var(--muted);border-radius:16px;box-shadow:inset 0 1px 3px #0002,0 1px #ffffff1f}
+body[data-kitchen] .week-card .nutri b{color:var(--ink);font-size:1.18rem}
+body[data-kitchen] .week-card .nutri>div+div{border-color:var(--line)}
+body[data-kitchen] .meal-list .meal{border-radius:22px}
+body[data-kitchen] .meal-list .meal.optional .recipe-title{color:#d2dce5}
+body[data-kitchen] .meal-list .meal.taken small{color:var(--tint)}
+body[data-kitchen] .meal-list .meal:not(.taken) small{color:#cbd6df}
+body[data-kitchen] .meal-list .meal .minor{color:#cbd6df}
+body[data-kitchen] .meal-foot .btn{border-radius:18px}
+body[data-kitchen] .banner{color:var(--ink)}
+body[data-kitchen] .banner .budgetbar{background:#ffffff29}
+body[data-kitchen] .banner img{object-fit:contain;object-position:center;right:4px;mask-image:none;filter:drop-shadow(0 5px 6px #0a16264d)}
+body[data-kitchen] .ghead .count,body[data-kitchen] .count{background:#ffffff17;color:#e5edf5}
+body[data-kitchen] .line{border-color:var(--line)}
+body[data-kitchen] .seg{background:#111e2999}
+body[data-kitchen] .seg button[aria-pressed=true]{color:var(--tint);background:var(--select);box-shadow:var(--bubble-shadow)}
+body[data-kitchen] .finder input{color:var(--ink);background:transparent}
+body[data-kitchen] input::placeholder,body[data-kitchen] textarea::placeholder{color:#bfcbd6;opacity:1}
+body[data-kitchen] .finder:focus-within,body[data-kitchen] :focus-visible{outline-color:var(--tint)}
+body[data-kitchen] .finder input:focus-visible{outline:0}
+body[data-kitchen] .storepick select{appearance:auto;padding-right:5px}
+body[data-kitchen] .tick{border-color:#cddae3ab}
+body[data-kitchen] .pricetag:hover,body[data-kitchen] .itemname:hover{color:var(--tint)}
+body[data-kitchen] .line .icon-btn:hover{background:#ffffff20}
+body[data-kitchen] .line .itemname .flexname small{color:var(--muted)}
+body[data-kitchen] .line .itemname .flexname small.red{color:var(--danger)}
+body[data-kitchen] .ghead>.icon{color:var(--muted)}
+body[data-kitchen] .ghead .count{color:#e5edf5}
+body[data-kitchen] .meal-list .meal .tools .icon-btn:active,body[data-kitchen] .stock-row .icon-btn:active{color:#142a21;background:var(--tint)}
+@media(max-width:365px){body[data-kitchen] .topline h1{font-size:clamp(1.13rem,5.8vw,1.32rem)}}
+body[data-kitchen] .checkout{background:#263743;border:1px solid #ffffff42;box-shadow:var(--glint)}
+body[data-kitchen] .tip{color:#dce7ee;background:#192935df}
+body[data-kitchen] .cat-mark{color:#c0e8d1;background:#afecd119}
+body[data-kitchen] :is(.m1,.dish-art.rose){color:#ffb3a5;background:#ff99861f}
+body[data-kitchen] :is(.m2,.dish-art.sky){color:#acd9ff;background:#83baff25}
+body[data-kitchen] :is(.m3,.dish-art.sun){color:#f3cf95;background:#ffba5124}
+body[data-kitchen] .m4{color:#e4bafa;background:#c87aff30}
+body[data-kitchen] .dish-art.mint{background:#afecd119}
+body[data-kitchen] .modal-shade{background:#030b156b}
+body[data-kitchen] .modal-card{background:#1b2b38f7;border:1px solid #fff3;box-shadow:var(--glint)}
+body[data-kitchen] .modal-card :is(.field,.rowbtn,.market-group summary,.icon-btn){color:var(--ink)}
+body[data-kitchen] .modal-card :is(input:not([type=checkbox]),textarea,select,.form-grid .form-pair input,.market-group,.unitprice,details,.cartintro,.card){
+ color:var(--ink);border-color:#ffffff38;background:#101d29
+}
+body[data-kitchen] .modal-card .unitprice{background:transparent;color:var(--muted)}
+body[data-kitchen] .modal-card select{appearance:auto;padding-right:10px}
+body[data-kitchen] .modal-card :is(.rowbtn:hover,.btn:not(.btn-primary):hover,.icon-btn:hover){background:#ffffff17}
+body[data-kitchen] .modal-card .btn-danger-outline{color:#ffb5a9}
+body[data-kitchen] .modal-card .recipe-stock-ready{color:#cff4de;background:#a0e3c618;border-color:#b3efd546}
+body[data-kitchen] .modal-card .recipe-stock-missing{color:#ffdfaa;background:#d5964d1f;border-color:#efb46f40}
+body[data-kitchen] .modal-card .recipe-stock-check{color:#daebff;background:#74a9ea1f;border-color:#94baff44}
+body[data-kitchen] .modal-card .pill{background:#ffffff18;color:var(--ink)}
+body[data-kitchen] #market-form .importconfirm{box-shadow:0 6px 0 8px #1b2b38}
+
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
  body[data-area] .dock{
   background:radial-gradient(ellipse at 2% 0%,#ffffff57,transparent 23%),radial-gradient(ellipse at 98% 100%,#ffffff30,transparent 24%),var(--sheet);
   -webkit-backdrop-filter:blur(16px) saturate(155%);backdrop-filter:blur(16px) saturate(155%)
  }
- #main-content .fit .card,body[data-area=gym] .hub-back{
+ #main-content .fit .card,body:is([data-area=gym],[data-area=food]) .hub-back{
   background:var(--surface);
   -webkit-backdrop-filter:blur(21px) saturate(115%);backdrop-filter:blur(21px) saturate(115%)
  }
  #main-content .fit .fit-hero{
   background:radial-gradient(ellipse at 0% 0%,#f0f8ff3b,transparent 34%),radial-gradient(ellipse at 80% 47%,#98b7d14a,transparent 38%),var(--surface)
  }
- body[data-area=food] :is(.week-card,.banner,.seg,.meal-list,.dish-list,.block){
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)
+ body[data-kitchen] #main-content{--glaze:var(--surface)}
+ body[data-kitchen] #main-content :is(.week-card,.banner,.lunchbox,.card,.seg){
+  -webkit-backdrop-filter:blur(19px) saturate(115%);backdrop-filter:blur(19px) saturate(115%)
+ }
+ body[data-kitchen] #main-content :is(.week-card,.banner){
+  background:radial-gradient(ellipse at 0% 0%,#f0f8ff30,transparent 33%),var(--glaze)
+ }
+ body[data-kitchen] #main-content :is(.meal,.dish,.block){
+  background:var(--surface);background-color:#1b2b39cd
  }
 }
 @media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
- body[data-area] .dock,body[data-area=gym] .hub-back{background:var(--nav);-webkit-backdrop-filter:none;backdrop-filter:none}
+ body[data-area] .dock,body:is([data-area=gym],[data-area=food]) .hub-back{background:var(--nav);-webkit-backdrop-filter:none;backdrop-filter:none}
  body[data-area=gym] #main-content .fit .card{background:#1d2c37;-webkit-backdrop-filter:none;backdrop-filter:none}
- body[data-area=food] #main-content :is(.meal,.block,.dish,.week-card,.banner){background:#fff}
+ body[data-kitchen] #main-content :is(.meal,.block,.dish,.lunchbox,.card,.week-card,.banner,.seg),body[data-kitchen] .modal-card{background:#1d2c37;-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 

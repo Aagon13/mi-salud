@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="510" height="210" viewBox="0 0 510 210">
+<svg xmlns="http://www.w3.org/2000/svg" width="330" height="210" viewBox="117 0 330 210">
 <defs>
 <linearGradient id="paper" x2="0.8" y2="1"><stop stop-color="#f8cb80"/><stop offset="1" stop-color="#df934f"/></linearGradient>
 <linearGradient id="bread" x2="1" y2=".3"><stop stop-color="#fbc371"/><stop offset="1" stop-color="#ce6933"/></linearGradient>
@@ -8,10 +8,7 @@
 <path id="shine" d="M0-10Q1-1 8 0Q1 1 0 10Q-1 1-8 0Q-1-1 0-10"/>
 <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" stitchTiles="stitch"/></filter>
 </defs>
-<path d="M22 210Q160 167 190 96T368 12Q466 43 518-3V210" fill="#c6e7c9"/>
-<path d="M100 210Q196 204 294 152T520 51V210" fill="#b3dfbc"/>
-<g fill="#89c69c"><ellipse cx="292" cy="189" rx="183" ry="10"/><ellipse cx="119" cy="184" rx="42" ry="4"/></g>
-<g fill="#329463" opacity=".8"><use href="#shine" x="125" y="71"/><use href="#shine" x="381" y="32"/><use href="#shine" x="465" y="100"/></g><g fill="#fcfff2"><use href="#shine" x="91" y="129"/><use href="#shine" x="420" y="54"/></g>
+<g fill="#b9e8d0" opacity=".8"><use href="#shine" x="125" y="71"/><use href="#shine" x="381" y="32"/><use href="#shine" x="465" y="100"/></g><g fill="#fcfff2"><use href="#shine" x="91" y="129"/><use href="#shine" x="420" y="54"/></g>
 <g transform="translate(410 165) rotate(25)" fill="#6ba66a"><path d="M0 0Q-13-77 22-112Q38-66 0 0"/><use href="#leaf" transform="translate(5 -43) rotate(-23)"/><use href="#leaf" transform="translate(0 -10) rotate(24)"/></g>
 <path d="M187 95l38-34h135l31 33-21 51H199z" fill="#a8673b"/>
 <g transform="translate(187 25) rotate(-25 13 40)"><rect x="-5" width="39" height="143" rx="20" fill="url(#bread)"/><path d="M-3 25Q15 8 30 18Q16 16-3 34M-3 52Q14 36 33 42Q11 46-3 60M-3 80Q12 63 33 70Q20 70-3 89" fill="#ffe2a0"/></g>
