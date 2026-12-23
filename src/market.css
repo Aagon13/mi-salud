@@ -375,48 +375,11 @@ button,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent
 .lv-preview b{font-size:1.3rem}
 .dock{position:fixed;bottom:calc(11px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:6;width:min(calc(100% - 24px),550px);padding:6px;gap:3px;border-radius:24px;background:#ffffffec;box-shadow:0 6px 30px #152b2d26}
 .dock button.nav-item{padding:5px 0;min-height:54px;margin:0;flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;border-radius:17px;font-size:clamp(.67rem,2.95vw,.83rem);letter-spacing:-.02em;line-height:1.3;color:#4b5e58;font-weight:600;white-space:nowrap}
-.dock .nav-item.active{color:#fff;background:#076d4c}
 .dock .nav-item svg{width:21px;height:21px}
 .archive-tools summary,.note-toggle summary,.release-card>summary{min-height:42px;line-height:42px}
 .modal-card{background:#fafdfcf7}
 #main-content .btn-primary{box-shadow:inset 0 1px #ffffff33,0 6px 14px -9px #04372780}
-body[data-area=food]:before{background:radial-gradient(ellipse at 4% 0%,#c9efd5,transparent 65%),radial-gradient(ellipse at 94% 80%,#caebdd,transparent 62%),#f3f8f1}
 #main-content .range{display:flex;margin:0 0 14px;max-width:unset}
-body[data-area=food] :is(.days button,.nutri,.finder,.weekline .icon-btn){border:1px solid #ffffffeb;background:#ffffffad;border-radius:15px}
-body[data-area=food] .days button.active{background:#0b674b;color:white;border-color:#0b674b}
-body[data-area=food] .nutri{padding:14px 10px;color:#165442;box-shadow:var(--lift)}
-body[data-area=food] .meal{border-color:#cfe7d9;padding:16px 0}
-body[data-area=food] .banner{background:linear-gradient(120deg,#e1f7e9,#baebce);border-radius:24px;border:var(--rim)}
-body[data-area=food] .seg{background:#ffffff80;border-radius:16px}
-body[data-area=food] .seg button.on{color:white;background:#075e43}
-body[data-area=food] .seg button.on em{color:#0a553e;background:#e7f7ef}
-body[data-area=gym]:before{background:radial-gradient(120% 90% at 0% 5%,#434952,transparent 66%),radial-gradient(ellipse at 100% 100%,#363b47,transparent 70%),#1d2026}
-body[data-area=gym]{background:#1d2026}
-body[data-area=gym] :is(.hub-header,.fit-title h1,.fit-week,.fit>.fit-link){color:#f6f8fd}
-body[data-area=gym] .hub-back{background:#ffffff15;border-color:#ffffff2e}
-body[data-area=gym] .dock{background:#272c33f2;border-color:#ffffff35}
-body[data-area=gym] .dock .nav-item{color:#eee;background:transparent}
-body[data-area=gym] .dock .nav-item.active{background:#d2f879;color:#1b211a}
-#main-content .fit{--green:#353943;--deep:#252931;--ink:#24282e;--muted:#60636e;--line:#1620341c;--soft:#eceef1;color:var(--ink)}
-#main-content .fit .card{background:linear-gradient(145deg,#fff,#edf0f4f7);border:1px solid #ffffff85;box-shadow:0 8px 22px #080d151a}
-#main-content .fit .fit-hero{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(130deg,#ffffff1e,#ffffff07);border-color:#ffffff38;color:#fff;backdrop-filter:blur(16px)}
-.fit-hero:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(119deg,transparent 0 17px,#fff1 18px 19px);mask-image:linear-gradient(90deg,transparent 35%,#000)}
-#main-content .fit .fit-hero :is(h2,.fit-link,summary){color:white}
-#main-content .fit .fit-hero :is(p,small){color:#e2e4e6}
-#main-content .fit .fit-hero .fit-over{color:#d2f879}
-#main-content .fit .fit-hero details{border-color:#ffffff29}
-#main-content .fit .fit-title small,#main-content .fit .routine-tabs .active,#main-content .fit .fit-hero .btn-primary{background:#d2f879;color:#212622;border-color:#d2f879}
-#main-content .fit .fit-hero .btn-primary{margin-top:14px}
-#main-content .fit .fit-hero .fit-link{margin:6px auto}
-#main-content .fit :is(.gym-extra,.gym-extra strong,.gym-fold>summary,.fit-line,.fit-step button){color:#272b32}
-#main-content .fit .gym-extra small{color:#575e69}
-#main-content .fit :is(.fit-step button,.fit-note,.fit-num){background:#e0e5eb;color:#252a32}
-#main-content .fit .fit-goal{color:#344264}
-#main-content .fit .fit-rest{background:#252930}
-#main-content .fit .fit-rest button{color:#d2f879}
-#main-content .fit .fit-track i{background:#394653}
-#main-content .fit .fit-track{background:#d9dce1}
-#main-content .fit .fit-week button{color:#222634}
 @media(min-width:730px){
  .portals{grid-template-columns:1fr 1fr;gap:20px}
  .portal{min-height:210px;padding:clamp(18px,2.4vw,27px)}
@@ -444,7 +407,6 @@ details summary{color:inherit;font-size:.94rem;min-height:44px;line-height:1.45;
 #main-content .fit .fit-hero summary{font-size:.91rem}
 #main-content .fit .fit-hero details{border:0}
 #main-content .fit .fit-hero .fit-link{min-height:44px}
-#main-content .fit .fit-line+.fit-line{border-color:#ccd2d9}
 .hub .medal.earned span{position:relative}
 .medal.earned span:after{content:"✓";display:grid;place-items:center;position:absolute;bottom:-3px;right:-5px;color:white;background:#087455;border-radius:50%;border:2px solid #fff;width:16px;height:16px;font-size:11px;font-weight:bold}
 .badgetitle{font-size:1rem;margin:18px 0 10px}
@@ -459,28 +421,9 @@ body[data-area=food] .seg button[aria-pressed=true]{color:white;background:#065b
 body[data-area=food] .meal.optional{opacity:1}
 @media(min-width:730px){.grove .portal-art{right:1%}}
 
-/* Floating translucent controls. Keep opaque surfaces as the fallback. */
-body[data-area] .dock{
- --lens:linear-gradient(155deg,#ffffff95,#e0fff183 50%,#ffffff70);
- --edge:#ffffffd9;
- border-radius:42px;isolation:isolate;overflow:hidden;
- box-shadow:inset 0 1px 1px #fff, inset 0 -1px 1px #ffffff90,0 6px 26px #162b3530,0 2px 6px #0e4b4912;
-}
-body[data-area=gym] .dock{
- --lens:linear-gradient(155deg,#e1ff9d59,#d3fc7624 55%,#cfff711a);
- --edge:#e5ffac91;
- border-color:#ffffff55;box-shadow:inset 0 1px 1px #ffffff78,inset 0 -1px 1px #ffffff38,0 8px 26px #0005;
-}
-body[data-area] .dock .nav-item{border-radius:34px;background:transparent;color:#243f36;position:relative;font-size:clamp(.65rem,2.96vw,.85rem)}
-body[data-area=gym] .dock .nav-item{color:#f3f5f8}
-body[data-area] .dock .nav-item.active{color:#005335;font-weight:750}
-body[data-area=gym] .dock .nav-item.active{color:#dbff88}
-.dock .active:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:var(--lens);border:1px solid var(--edge);border-radius:inherit;box-shadow:inset 1px 1px 1px #ffffff73,inset -1px -1px 3px #ffffff38,0 2px 6px #0d352916}
-.dock .active svg{stroke-width:2.35}
 @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
- body[data-area] .dock,.hub-back,.portal,.player-panel,.daily{-webkit-backdrop-filter:blur(23px) saturate(170%);backdrop-filter:blur(23px) saturate(170%)}
- body[data-area=food] .dock{background:linear-gradient(150deg,#ffffffaa,#edfff587 60%,#ffffff96)}
- body[data-area=gym] .dock{background:linear-gradient(145deg,#191f26c7,#20242bc2 65%,#333944db)}
+  .hub-back,.portal,.player-panel,.daily{-webkit-backdrop-filter:blur(23px) saturate(170%);backdrop-filter:blur(23px) saturate(170%)}
+ 
  .hub-back,.player-panel,.daily{background:linear-gradient(145deg,#ffffffa3,#ffffff54 65%,#ffffff93);box-shadow:inset 1px 1px 2px #fff9,inset -1px -1px 3px #fff9,var(--lift)}
  .grove{background:linear-gradient(115deg,#f3ffeda3,#b5f4cba3 55%,#65d6a5a6)}
  .iron{background:linear-gradient(120deg,#0f141dee,#282d38bd);border-color:#ffffff70}

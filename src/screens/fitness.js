@@ -2,6 +2,7 @@ import {barbell,roundKg,totalKg,convertRow,warmups} from '../lib/loading.js'
 import {weeklyHistory} from '../lib/strength.js'
 import {localDate,shortDate,addDays} from '../lib/dates.js'
 import {escapeHTML as h,pretty,shrinkPhoto} from '../lib/helpers.js'
+import {dumbbell} from '../ui/illustrations.js'
 import {icon} from '../ui/icons.js'
 import {empty,names,lifts,build,title,assisted,timed,setting,schedule,history,advice,weekData,volume,done,total,start,record,deferExercise,finish,sum} from '../lib/strength.js'
 let tab='today',offset=0,preview='',full=false,trend=''
@@ -65,11 +66,13 @@ function refreshInterval(){
 }
 function activities(s,p,w){
  const moved=s.completions[localDate()]?.includes('movilidad')
- const optionRow=(act,label,sub,action)=>btn(act,'<span><b>'+label+'</b><small>'+sub+'</small></span><strong>'+action+' ›</strong>','','gym-extra')
- return section('Complementos',
- optionRow('move','Movilidad','15 min · 6 ejercicios',moved?'Hecha ✓':'Empezar')+
- optionRow('interval','Tabata','4 min · Sin saltos',s.fit?.cardio.some(x=>x.date===localDate()&&x.mode==='Tabata')?'Hecho ✓':'Ver')+
- optionRow('cardio','Cardio',sum(w.cardio.filter(c=>c.mode!=='Tabata'),c=>c.minutes)+' min esta semana','Registrar'))
+ const optionRow=(act,label,symbol,value,description)=>btn(act,`<span class="gym-symbol">${icon(symbol,21)}</span><b>${label}</b><span>${value}</span>${icon('right',16)}`,'','gym-extra','aria-label="'+label+' · '+description+'"')
+ const tabata=s.fit?.cardio.some(x=>x.date===localDate()&&x.mode==='Tabata')
+ const minutes=sum(w.cardio.filter(c=>c.mode!=='Tabata'),c=>c.minutes)
+ return '<section class="extras"><h2>Complementos</h2><div class="card">'+
+ optionRow('move','Movilidad','stretch',moved?'Hecha ✓':'15 min',moved?'Hecha':'15 min · 6 ejercicios')+
+ optionRow('interval','Tabata','clock',tabata?'Hecho ✓':'4 min',tabata?'Hecho':'4 min · Sin saltos')+
+ optionRow('cardio','Cardio','pulse',minutes?minutes+' min':'Registrar','Registrar · '+minutes+' min esta semana')+'</div></section>'
 }
 const prep={
  A:'8 sentadillas sin carga, 8 retracciones de escápulas y 8 círculos de brazos por sentido.',
@@ -77,8 +80,11 @@ const prep={
  C:'8 sentadillas sin carga, 8 balanceos de tobillo por lado y 8 flexiones en pared.',
  CASA:'Marcha suave, 8 sentadillas al aire y 8 círculos de brazos por sentido.'
 }
+function warmupText(id){
+ return '<p>Si vienes andando, pasa a la movilidad. Si no, camina o pedalea suave 3–5 min.</p><p>'+prep[id]+'</p><small>Haz las aproximaciones antes de cada básico. No cuentan como series de trabajo.</small>'
+}
 function prepare(id){
- return '<details><summary>Calentamiento · '+gym(id)+'</summary><p>Si vienes andando, pasa a la movilidad. Si no, camina o pedalea suave 3–5 min.</p><p>'+prep[id]+'</p><small>Haz las aproximaciones antes de cada básico. No cuentan como series de trabajo.</small></details>'
+ return '<details><summary>Calentamiento · '+gym(id)+'</summary>'+warmupText(id)+'</details>'
 }
 function ramp(e,load,pref){
  if(!['bench','squat','hinge','press','military','pull','row','incline'].includes(e.key))return ''
@@ -136,13 +142,13 @@ function today(s,p,w){
  const restDay=last?.date===localDate()
  return `<div class="fit-grid"><div>
  <section class="card fit-hero">
- <div class="fit-over">${restDay?'GYM HECHO · PRÓXIMA':'PRÓXIMA RUTINA'} · ${id}</div>
- <h2>${names[id]}</h2><p>${rows.length} ejercicios · ${total({rows})} series</p>
- ${restDay?main('move','Hacer movilidad · 15 min'):main('start','Empezar rutina '+id,id)}
- ${btn('preview','Ver rutina '+id,id,'fit-link')}
- ${!restDay?prepare(id):''}</section>
- ${activities(s,p,w)}</div><div>
- ${section('Esta semana',`<div class="fit-count">${[['Gym',count,3],['Cardio',w.cardio.filter(c=>c.mode!=='Tabata').length,2],['Movilidad',w.moves,5]].map(([l,n,t])=>'<div><small>'+l+'</small><strong>'+n+'<small> / '+t+'</small></strong>'+progressBar(n,t)+'</div>').join('')}</div>`+(last&&timing(last)?line('Última · '+gym(last.routineId),elapsed(last.started,last.ended)) :''))}
+ <div class="routine-face"><div><div class="fit-over">${restDay?'PRÓXIMA · ':''}RUTINA ${id}</div>
+ <h2>${names[id]}</h2><p>${rows.length} ejercicios · ${total({rows})} series</p></div>${dumbbell(true)}</div>
+ ${restDay?main('move',icon('stretch')+' Hacer movilidad · 15 min'):main('start',icon('play',18)+' Empezar rutina',id,'aria-label="Empezar rutina '+id+'"')}
+ <div class="routine-options">${btn('preview','Ver rutina '+icon('right',16),id,'fit-link','aria-label="Ver rutina '+id+'"')}
+ ${!restDay?btn('warmup','Calentamiento '+icon('right',16),id,'fit-link'):''}</div></section>
+ ${activities(s,p,w)}</div><div class="week-recap">
+ ${section('Esta semana',`<div class="fit-count">${[['Gym',count,3],['Cardio',w.cardio.filter(c=>c.mode!=='Tabata').length,2],['Movilidad',w.moves,5]].map(([l,n,t])=>'<div><small>'+l+'</small><strong>'+n+'<small>/'+t+'</small></strong>'+progressBar(n,t)+'</div>').join('')}</div>`+(last&&timing(last)?line('Última · '+gym(last.routineId),elapsed(last.started,last.ended)) :''))}
  </div></div>`
 }
 function stepper(name,label,val,min,max,step,target){
@@ -260,7 +266,7 @@ function analysis(s,p,w){
 }
 export function training(s){
  const p=schedule(s),a=s.fit?.active,w=weekData(s,tab==='analysis'?offset:0)
- return `<div class="fit"><div class="fit-title"><h1>${a&&tab==='today'?'Sesión':tabs[tab]}</h1><small>Ciclo ${p.week}/16 · ${p.phase}</small></div>
+ return `<div class="fit" data-view="${tab}"><div class="fit-title"><h1>${a&&tab==='today'?'Sesión':tabs[tab]}</h1><small>Ciclo ${p.week}/16 · ${p.phase}</small></div>
  <nav class="dock" aria-label="Entrenamiento"><button class="nav-item" data-action="go" data-tab="home">${icon('home',21)}<span>Inicio</span></button>${Object.entries(tabs).map(([k,v])=>btn('tab',icon(({today:'dumbbell',plan:'list',stats:'trophy',analysis:'bar'})[k],21)+'<span>'+(k==='today'&&a?'Sesión':v)+'</span>',k,'nav-item '+(k===tab?'active':''),'aria-pressed="'+(k===tab)+'"')).join('')}</nav>
  ${p.count>=48?'<p class="fit-note">Has completado el bloque. Revisa tus marcas antes de iniciar otro.</p>':''}
  ${a&&tab!=='today'?btn('tab','Continuar sesión · '+done(a)+' series guardadas','today','fit-link'):''}
@@ -275,6 +281,7 @@ export async function trainingAction(action,el,s,api){
  const modal=(name,body,sub='')=>showModal(modalHeading(name,sub)+body)
  const form=(k,b,t)=>'<form class="form-grid" id="fit-'+k+'">'+b+submit(t)+'</form>'
  switch(action){
+ case 'warmup':return modal('Calentamiento · '+gym(id),warmupText(id))
  case 'csv':{
  const e=s.workouts.filter(w=>w.plan===2).flatMap(w=>w.rows).find(r=>title(r)===id&&r.sets.length)
  if(!e)return

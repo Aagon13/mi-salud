@@ -1,5 +1,6 @@
 import { escapeHTML } from '../lib/helpers.js';
 const paths:Record<string,string>={
+ play:'<path fill="currentColor" d="M5 3.8q0-1.6 1.5-.8L21 11.3q1 .7 0 1.4L6.5 21q-1.5.8-1.5-.8Z"/>',
  cart:'<path d="M2 3h3l3 13h11l3-10H6M10 21a1 1 0 1 0 0-2 1 1 0 1 0 0 2M18 21a1 1 0 1 0 0-2 1 1 0 1 0 0 2"/>',
  search:'<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',
  tag:'<path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.5"/>',

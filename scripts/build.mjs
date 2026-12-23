@@ -14,7 +14,7 @@ const html=readFileSync(join(root,'index.html'),'utf8')
   .replace('./assets/styles.css','./assets/styles.css?v='+deploymentVersion);
 writeFileSync(join(dist,'index.html'),html);
 const classic=readFileSync(join(root,'src/styles.css'),'utf8');
-const market=readFileSync(join(root,'src/market.css'),'utf8');
+const market=['market.css','glass.css'].map(name=>readFileSync(join(root,'src',name),'utf8')).join('\n');
 writeFileSync(join(dist,'assets/styles.css'),'@layer previous {\n'+classic+'\n}\n'+market);
 const assets=[];
 function collect(folder){for(const entry of readdirSync(folder,{withFileTypes:true})){

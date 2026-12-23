@@ -1,0 +1,185 @@
+/* Mobile glass surfaces. Opaque defaults are usable without backdrop filters. */
+body[data-area=gym]{
+ --tint:#dbfa79;--panel:#23323f;--surface:linear-gradient(130deg,#d9ebff24,#8ba8c713 60%,#d1e6ff24),#14212b70;
+ --thin:#ffffff25;--gleam:#ffffff99;--shade:#0005;--nav:#14212cf5;
+ --sheet:linear-gradient(155deg,#8296a54a,#17263261 43%,#8c9dad2e),#09141c80;
+ --select:linear-gradient(155deg,#ffffff61,#ffffff14 48%,#deedff29),#121e2980;
+ --tab:#f4f8fc;--rim-top:#ffffffe3;--rim-bottom:#c3d6e7ad;
+ background:#0b141b;color-scheme:light
+}
+body[data-area=gym]:before{
+ background:url('./arc.svg') center bottom/100% min(42svh,470px) no-repeat,
+ radial-gradient(ellipse at 82% 21%,#344957,transparent 42%),
+ radial-gradient(ellipse at 12% 41%,#293a49,transparent 52%),linear-gradient(160deg,#142330,#0a1219 72%)
+}
+body[data-area=food]{
+ --tint:#285441;--tab:#39413f;--nav:#f9f8f6;--shade:#403a3121;
+ --sheet:linear-gradient(155deg,#ffffffc4,#f6f4f19e 54%,#fff9),#f4f2ee42;
+ --select:linear-gradient(155deg,#fffffff0,#ffffff5e 55%,#fff9),#adc5b47a;
+ --rim-top:white;--rim-bottom:#fffc;--gleam:white;--thin:#fff9;
+ --ink:#242927;--muted:#606460;--green:#416451;--deep:#324c3f;--line:#35342e17;
+ background:#eeece8
+}
+body[data-area=food]:before{
+ background:radial-gradient(ellipse at 102% 80%,#cbd1d7,transparent 48%),
+ radial-gradient(ellipse at 0% 40%,#ebe0d0,transparent 54%),
+ linear-gradient(147deg,#f6f5f2 32%,#deddd9 55%,#faf9f7 56%,#dedbd6 80%,#f4f2ec)
+}
+body:is([data-area=gym],[data-area=food]) .hub-header{margin-bottom:17px}
+body[data-area=gym] .hub-header{display:grid;grid-template-columns:44px 1fr 44px;color:white;text-align:center}
+body[data-area=gym] .hub-header .spacer{display:none}
+body[data-area=gym] .hub-header strong{font-size:1.28rem}
+body[data-area=gym] .hub-back,body[data-area=gym] .fit-title small,.gym-symbol,body[data-area=gym] .fit-week button{
+ background:linear-gradient(143deg,#f8fbff42,#f2faff0f 45%,#bed3e143);
+ color:#fff;border:1px solid #fff4;box-shadow:inset 1px 1px 1px #fffa,inset -1px -1px 2px #fff5,0 2px 6px #0002
+}
+body[data-area=gym] .fit-title{margin:0 4px 14px}
+body[data-area=gym] .fit-title small{padding:6px 12px;color:#ebf1f5;font-weight:550;font-size:clamp(.76rem,3.55vw,.9rem)}
+body[data-area=gym] .fit-title h1{font-size:clamp(1.95rem,9vw,2.55rem)}
+body[data-area=gym] #main-content{max-width:970px;padding-inline:clamp(12px,3.4vw,27px)}
+/* Equal width floating lens. The glass sits on the pseudo element so the label stays crisp. */
+body[data-area] .dock{
+ background:var(--nav);isolation:isolate;border-radius:48px;overflow:hidden;
+ border:1px solid var(--thin);border-top-color:var(--gleam);
+ box-shadow:inset 1px 1px 2px var(--rim-top),inset -1px -1px 2px var(--rim-bottom),inset 0 0 12px #fff2,0 7px 22px var(--shade);
+ gap:0;padding:5px;width:min(calc(100% - 24px),520px);bottom:calc(12px + env(safe-area-inset-bottom))
+}
+body[data-area] .dock button.nav-item{
+ border-radius:36px;background:transparent;color:var(--tab);position:relative;
+ min-width:0;gap:3px;min-height:57px;font-size:clamp(.635rem,2.94vw,.83rem);font-weight:550
+}
+body[data-area] .dock .nav-item svg{width:23px;height:23px}
+body[data-area] .dock button.nav-item.active{color:var(--tint);background:transparent;box-shadow:none;font-weight:750}
+body[data-area] .dock button:focus-visible{outline-offset:-3px;outline-color:var(--tint)}
+.dock .active:before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+ background:var(--select);border:1px solid var(--thin);box-shadow:inset 1px 1px 2px var(--rim-top),inset -1px -1px 2px var(--rim-bottom),inset 0 -4px 8px #fff2,0 2px 7px var(--shade)
+}
+.dock .active svg{stroke-width:2.4}
+body[data-area=gym] .dock button{text-shadow:0 1px 3px #0007}
+@media(prefers-reduced-motion:no-preference){
+ .tab-enter{animation:tab-in .23s ease-out}
+ @keyframes tab-in{from{opacity:.68;translate:0 4px}to{opacity:1;translate:0 0}}
+}
+#main-content .fit{
+ --green:#dbfa79;--ink:#f7fbff;--muted:#cfdae3;--deep:#f6fafc;--line:#ffffff26;--soft:#ffffff18;color:var(--ink)
+}
+#main-content .fit .card{
+ background:var(--panel);color:var(--ink);border:1px solid var(--thin);border-top-color:#ffffff73;
+ border-radius:25px;box-shadow:inset 1px 1px 2px #ffffff57,inset -1px -1px 2px #ffffff40,0 8px 20px #0002;
+ margin-bottom:15px
+}
+#main-content .fit .fit-hero{
+ padding:clamp(15px,4vw,23px) clamp(14px,4vw,21px) 5px;
+ box-shadow:inset 1px 1px 2px #ffffffa6,inset -1px -1px 2px #ffffff70,inset 0 0 14px #c5dbff17,0 10px 24px -8px #0006;
+ border-radius:29px;overflow:hidden
+}
+.routine-face{display:grid;grid-template-columns:55% 45%;align-items:center;margin:0 4px 10px;min-height:130px}
+.fit .routine-face .fit-over{color:var(--green);font-size:.84rem;letter-spacing:.14em}
+.fit .routine-face h2{color:#fff;font-size:clamp(1.32rem,7.3vw,2.1rem);text-wrap:balance;line-height:1.09;margin:10px 0 7px}
+.fit .routine-face p{font-size:clamp(.76rem,3.64vw,1.02rem);color:#e6edf2;margin:0;width:max-content;max-width:110%}
+.routine-weight{width:126%;margin-left:-14%;display:block;pointer-events:none;filter:drop-shadow(0 10px 6px #030e1780)}
+#main-content .fit .btn-primary{
+ border-radius:18px;border:1px solid #f4ffc0;background:linear-gradient(170deg,#ecff9a,#cefa53);color:#142009;font-weight:720;
+ box-shadow:inset 1px 1px 2px #fff,0 0 18px #d9ff682e
+}
+#main-content .fit .btn-primary:active{filter:brightness(.91)}
+.routine-options{display:flex;align-items:center;justify-content:center;padding:3px 0}
+#main-content .fit .routine-options .fit-link{display:flex;align-items:center;justify-content:center;gap:4px;flex:1;margin:0;font-size:clamp(.83rem,3.75vw,1rem);font-weight:550;color:white}
+.routine-options .fit-link+.fit-link{position:relative}
+.routine-options .fit-link+.fit-link:before{content:'';position:absolute;left:0;height:18px;width:1px;background:#fff6}
+.fit .extras h2{font-size:1.38rem;letter-spacing:-.04em;margin:19px 5px 10px}
+#main-content .fit .extras .card{padding:3px 17px}
+#main-content .fit .gym-extra{margin:0;padding:10px 0;border-bottom:1px solid #ffffff30;color:white;gap:10px;min-height:62px}
+#main-content .fit .gym-extra:last-child{border-bottom:none}
+.gym-symbol{display:grid;place-items:center;flex:none;width:39px;height:39px;border-radius:50%}
+.fit .gym-extra b{flex:1;font-size:1.035rem;letter-spacing:-.02em}
+.fit .gym-extra span:nth-child(3){font-size:.9rem;color:var(--muted)}
+#main-content .fit .week-recap .card{padding:11px 15px 14px}
+.week-recap h2{font-size:.96rem}
+.fit .fit-count{margin-top:6px;gap:12px}
+.fit .fit-count>div{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 2px}
+.fit .fit-count :is(small,strong){font-size:clamp(.71rem,3.15vw,.86rem);margin:0;display:inline}
+.fit .fit-count .fit-track{width:100%;height:4px}
+#main-content .fit .fit-step input{height:46px;color:white;background:#14212c;caret-color:var(--green)}
+#main-content .fit .fit-step input::placeholder{color:#bac6d0}
+@media(min-width:781px){.week-recap h2{font-size:1.2rem}.fit .fit-count>div{padding-block:8px}}
+@media(min-width:730px){body[data-area] .dock{width:min(95%,620px)}}
+.fit .fit-track{background:#ffffff29}
+.fit .fit-week button:disabled{opacity:.65}
+#main-content .fit :is(.fit-row,.fit-link,.gym-fold>summary,.field,.fit-num,.fit-step button){color:var(--ink)}
+#main-content .fit :is(.fit-note,.fit-advice,.fit-num,.fit-step button){background:#ffffff19;color:var(--deep)}
+#main-content .fit .fit-num.checked{color:#142009;background:var(--green)}
+#main-content .fit :is(.fit-goal,.text-link){color:var(--green)}
+#main-content .fit .fit-row:hover{background:#fff1}
+#main-content .fit .fit-step>div{border-color:var(--line);background:#172530}
+#main-content .fit :is(.btn:not(.btn-primary),.icon-btn.outline,.routine-tabs button){background:#ffffff12;color:white;border:1px solid #fff4}
+#main-content .fit .routine-tabs button.active{background:#e2fb89;color:#17220d;border-color:#e2fb89}
+#main-content .fit :is(select,input){color:#15252c;background-color:#f6f8fa}
+#main-content .fit .fit-rest{background:#0d1925}
+#main-content .fit #fit-set label{color:#fff}
+#main-content .fit .fit-live .fit-line>div:first-child{max-width:75%}
+#main-content .fit .fit-name{min-width:0}
+#main-content .fit :focus-visible{outline-color:var(--green)}
+@media(max-width:365px){
+ body[data-area] .dock{padding-inline:3px;width:calc(100% - 14px)}
+ .routine-face{min-height:108px}
+ #main-content .fit .gym-extra{min-height:55px;gap:6px}
+ .fit .fit-live #fit-set .fit-step>div{grid-template-columns:38px minmax(0,1fr) 38px}
+}
+@media(min-width:781px){.fit .fit-grid{display:grid}}
+
+/* Warm pearl surfaces, with sage reserved for actions and status. */
+body[data-area=food] #main-content{
+ --leaf:#3c604e;--glaze:linear-gradient(130deg,#ffffffda,#fffaf5a1);
+ --edge:1px solid #ffffffa8;--soft-shadow:inset 1px 1px 1px #fff,inset -1px -1px 2px #ffffff9e,0 5px 16px -10px #423b3233
+}
+body[data-area=food] .hub-back,body[data-area=food] .week-card{color:var(--ink);background:var(--glaze);border-color:#fffe;box-shadow:var(--soft-shadow)}
+body[data-area=food] .topline .btn,body[data-area=food] .btn-primary{background:linear-gradient(145deg,#505655,#303535);border-color:#454a48;color:white}
+body[data-area=food] .days button{color:#515752;border-radius:20px}
+body[data-area=food] .days button.active{background:var(--leaf);box-shadow:0 2px 6px #34333023}
+body[data-area=food] .week-card .weekline .btn,
+body[data-area=food] .ghead .count,body[data-area=food] .stock-row .icon-btn,
+body[data-area=food] .dish .icon-btn,body[data-area=food] .meal-list .icon-btn{
+ color:#424846;background:#efefed;border:1px solid #fff9
+}
+body[data-area=food] .week-card .nutri{background:#e5e4e081;color:#414540;border-radius:15px}
+body[data-area=food] .week-card .nutri b{color:#262c2a}
+body[data-area=food] .meal-list .meal small{color:#5d625f}
+body[data-area=food] :is(.meal-list .icon-btn.meal-done,.stock-row [data-action=repeat],.dish[data-ready=true] .icon-btn){background:#e8ebe6;color:#3a5b4b}
+body[data-area=food] .meal-list .meal.taken small{color:#335b42}
+body[data-area=food] .seg{background:#ffffff73;box-shadow:inset 1px 1px 2px #fff,0 1px 4px #3c332c0b}
+body[data-area=food] .seg button{color:#515651}
+body[data-area=food] .seg button[aria-pressed=true]{background:#ffffffdb;box-shadow:0 2px 6px #2928231a,inset 1px 1px 2px #fff;color:#294c3a;font-weight:750}
+body[data-area=food] .banner{background:linear-gradient(122deg,#fffdfaeb,#e9e3dcd9);color:#333935}
+body[data-area=food] .banner :is(.bfoot,.bigmoney small,.btitle){color:#4b524f}
+body[data-area=food] .banner .budgetbar{background:#d6d5cf}
+body[data-area=food] .checkout{background:#343938}
+body[data-area=food] .checkout .btn{background:#f9faf8;color:#284635}
+body[data-area=food] :is(.finder,.storepick select){background-color:#ffffffbc}
+body[data-area=food] .tick{border-color:#858d86}
+body[data-area=food] .checked .tick{background:var(--leaf)}
+body[data-area=food] .modal-card{background:#faf9f7}
+body[data-area=food] .modal-card .field{color:#313935}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ body[data-area] .dock{
+  background:radial-gradient(ellipse at 2% 0%,#ffffff57,transparent 23%),radial-gradient(ellipse at 98% 100%,#ffffff30,transparent 24%),var(--sheet);
+  -webkit-backdrop-filter:blur(16px) saturate(155%);backdrop-filter:blur(16px) saturate(155%)
+ }
+ #main-content .fit .card,body[data-area=gym] .hub-back{
+  background:var(--surface);
+  -webkit-backdrop-filter:blur(21px) saturate(115%);backdrop-filter:blur(21px) saturate(115%)
+ }
+ #main-content .fit .fit-hero{
+  background:radial-gradient(ellipse at 0% 0%,#f0f8ff3b,transparent 34%),radial-gradient(ellipse at 80% 47%,#98b7d14a,transparent 38%),var(--surface)
+ }
+ body[data-area=food] :is(.week-card,.banner,.seg,.meal-list,.dish-list,.block){
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)
+ }
+}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ body[data-area] .dock,body[data-area=gym] .hub-back{background:var(--nav);-webkit-backdrop-filter:none;backdrop-filter:none}
+ body[data-area=gym] #main-content .fit .card{background:#1d2c37;-webkit-backdrop-filter:none;backdrop-filter:none}
+ body[data-area=food] #main-content :is(.meal,.block,.dish,.week-card,.banner){background:#fff}
+}
+

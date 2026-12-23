@@ -34,26 +34,27 @@ export function avocado(){
  <path d="M-2 -18l-12 -7 13 3 8 -8 -2 9 13 4 -14 1 -5 10 -2 -9 -12 2z" fill="#287939"/><path d="M1 -18Q-1 -28 6 -33" stroke="#4e9933" stroke-width="4" fill="none" stroke-linecap="round"/></g>
  <g color="white">${shine(42,36,.88)}${shine(178,90,.52)}</g></svg>`
 }
-export function dumbbell(){
+export function dumbbell(training=false){
  const plate=(x:number,r:number,d:number,outer=false)=>`<g transform="translate(${x} 0)">
  <rect x="${-d}" y="${-r}" width="${d}" height="${2*r}" fill="url(#rubber)"/>
  <ellipse cx="${-d}" rx="${r*.49}" ry="${r}" fill="url(#rubber)"/>
  <ellipse rx="${r*.49}" ry="${r}" fill="url(#face)" stroke="#80858e" stroke-width="1"/>
  <ellipse rx="${r*.39}" ry="${r*.84}" fill="#15191f" stroke="${outer?'#cefa66':'#656970'}" stroke-width="${outer?2:1}"/>
  <ellipse rx="${r*.33}" ry="${r*.74}" fill="url(#face)"/></g>`
- return `<svg aria-hidden="true" class="portal-art" viewBox="0 0 202 160">
+ return `<svg aria-hidden="true" class="${training?'routine-weight':'portal-art'}" viewBox="0 0 202 160">
  <defs>${shade('blur-d')}${gradient('face',['#59616d','#2b3038','#12151c'])}
  <linearGradient id="rubber" x2="0" y2="1"><stop stop-color="#b6bfca"/><stop offset=".09" stop-color="#626a73"/><stop offset=".34" stop-color="#353c45"/><stop offset=".79" stop-color="#101317"/><stop offset="1" stop-color="#30353f"/></linearGradient>
  <linearGradient id="chrome" x2="0" y2="1"><stop stop-color="#7b828e"/><stop offset=".25" stop-color="white"/><stop offset=".5" stop-color="#9dabb9"/><stop offset=".8" stop-color="#394555"/><stop offset="1" stop-color="#b3c2d3"/></linearGradient>
  </defs>
  <ellipse cx="98" cy="140" rx="71" ry="9" filter="url(#blur-d)" opacity=".55"/>
- <g transform="translate(100 80) rotate(-31)">
- ${plate(-66,31,11,true)}${plate(-46,41,14)}${plate(-36,38,7)}
+ <g transform="translate(100 80) rotate(${training?21:-31})">
+ ${training?plate(-58,49,22)+plate(-48,49,8):plate(-66,31,11,true)+plate(-46,41,14)+plate(-36,38,7)}
  <path d="M-38 -10H52V10H-38Q-48 0 -38 -10" fill="url(#chrome)"/>
  ${Array.from({length:15},(_,i)=>`<path d="M${-22+i*3} -9l3 18" stroke="#2d3440" stroke-width="1.5" opacity=".45"/>`).join('')}
- ${plate(47,39,13)}${plate(63,42,12)}${plate(76,33,10,true)}
+ ${training?plate(50,53,18)+plate(68,53,16,true):plate(47,39,13)+plate(63,42,12)+plate(76,33,10,true)}
+ <g transform="translate(${training?-9:0} 0)">
  <ellipse cx="77" rx="7" ry="13" fill="url(#chrome)"/><ellipse cx="80" rx="5" ry="10" fill="#39414c" stroke="#bcc3ce"/>
- </g><g color="#d3fa6c">${shine(54,34,.88)}${shine(172,109,.62)}</g></svg>`
+ </g></g><g opacity="${training?0:1}" color="#d3fa6c">${shine(54,34,.88)}${shine(172,109,.62)}</g></svg>`
 }
 export function buddy(level:number){
  const stage=level>=10?4:level>=6?3:level>=3?2:1

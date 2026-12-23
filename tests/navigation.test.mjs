@@ -49,3 +49,28 @@ test('Las cuatro formas muestran el siguiente umbral sin reiniciar la XP',()=>{
   assert.equal(ids.length,new Set(ids).size)
  }
 })
+
+test('Calentamiento y vista de rutina conservan el registro y la selección de la barra',async()=>{
+ const {trainingAction,resetTraining}=await import('../dist/assets/screens/fitness.js')
+ const s=upgrade(initialData())
+ s.fit=empty()
+ resetTraining()
+ const before=structuredClone(s)
+ let panel=''
+ const api={render(){},modalHeading:t=>t,showModal:v=>panel=v}
+ const tap=(action,id)=>trainingAction(action,{dataset:{id}},s,api)
+ assert.match(training(s),/data-action="fit-warmup"/)
+ await tap('warmup','A')
+ assert.match(panel,/Calentamiento · Rutina A/)
+ assert.match(panel,/sentadillas sin carga/)
+ await tap('preview','A')
+ assert.match(training(s),/data-view="plan"/)
+ for(const id of ['stats','analysis','today']){
+  await tap('tab',id)
+  const html=training(s)
+  assert.equal(html.match(/aria-pressed="true"/g).length,1)
+  assert.match(html,new RegExp('data-view="'+id+'"'))
+ }
+ assert.deepEqual(s,before)
+ resetTraining()
+})
