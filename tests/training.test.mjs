@@ -106,3 +106,49 @@ assert.equal(isValidBackup(next),true)
  assert.match(training(state),/42 min 03 s/)
  resetTraining()
 }
+
+{
+ const {weeklyHistory}=await import('../dist/assets/lib/strength.js')
+ const {convertRow,warmups,totalKg}=await import('../dist/assets/lib/loading.js')
+ const {trainingAction,resetTraining}=await import('../dist/assets/screens/fitness.js')
+ const {addDays}=await import('../dist/assets/lib/dates.js')
+ const x=upgrade(initialData())
+ x.fit=empty()
+ const a=x.fit.active=start(x,'A')
+ const e=a.rows[0]
+ for(const reps of [8,7])record(a,{kg:12.5,reps,rir:3})
+ e.sets=convertRow(e,15)
+ assert.equal(totalKg(12.5,15),40)
+ assert.throws(()=>convertRow(e,15))
+ assert.deepEqual(warmups(40,15,2.5).map(x=>x.kg),[15,20,30])
+ finish(x,true)
+ assert.ok(isValidBackup(x))
+ assert.deepEqual(advice(x,e,3).targets,[8,8])
+ const older=structuredClone(x.workouts.at(-1))
+ older.date=addDays(localDate(),-7)
+ x.workouts.unshift(older)
+ assert.equal(weeklyHistory(x,e).length,2)
+ e.sets[1].reps=8
+ assert.equal(advice(x,e,3).load,42.5)
+ assert.equal(advice(x,{...e,n:3},3).load,40)
+ assert.equal(advice(x,{...e,variant:1},3).load,undefined)
+ e.sets[1].rir=1
+ e.sets[1].reps=6
+ assert.equal(advice(x,e,3).load,37.5)
+ resetTraining()
+ await trainingAction('preview',{dataset:{id:'A'}},x,{render(){}})
+ assert.match(training(x),/Progresión semanal/)
+ assert.match(training(x),/Semana del/)
+ resetTraining()
+}
+{
+ const {trainingAction,resetTraining}=await import('../dist/assets/screens/fitness.js')
+ const state=upgrade(initialData())
+ state.fit=empty()
+ state.fit.active=start(state,'A')
+ record(state.fit.active,{kg:30,reps:6,rir:3})
+ finish(state,true)
+ await trainingAction('tab',{dataset:{id:'analysis'}},state,{render(){}})
+ assert.match(training(state),/Rutina A · Ciclo 2 · RIR 2/)
+ resetTraining()
+}

@@ -1,4 +1,4 @@
-import {localDate, currentWeek, addDays} from './dates.js'
+import {localDate, weekStart, currentWeek, addDays} from './dates.js'
 const chest='Pecho',back='Espalda',front='Hombro anterior',side='Hombro lateral',rear='Hombro posterior',quad='Cuádriceps',ham='Isquios',glute='Glúteos',calf='Gemelos',abs='Abdomen',bi='Bíceps',tri='Tríceps'
 export const lifts={}
 function define(key,names,direct,indirect=[],step=2.5,unit='kg'){
@@ -55,20 +55,32 @@ export function history(s,e,matching=false){
  return s.workouts.filter(w=>w.plan===2).flatMap(w=>w.rows.filter(r=>r.sets.length&&title(r)===title(e)&&(!matching||(r.lo===e.lo&&r.hi===e.hi))).map(row=>({row,date:w.date}))).reverse()
 }
 export function advice(s,e,rir=2){
- const records=history(s,e,true),last=records[0]?.row, sets=last?.sets
- const load=sets?.at(-1).kg??history(s,e)[0]?.row.sets.at(-1).kg
- const keep={load,flag:'keep',label:'Mantén la carga. Suma una repetición si conservas el RIR.'}
+ const weeks=weeklyHistory(s,e),last=weeks[0]?.rows[0], sets=last?.sets
  if(timed(e))return {load:0,label:'Suma segundos hasta 40 sin perder la postura.'}
- if(!last)return {load,label:load==null?'Busca una carga de referencia con buena técnica.':'Otro rango de repeticiones. Ajusta la carga al RIR.'}
- if(sets.length!==last.n||sets.some(t=>t.kg!==load))return {...keep,label:'Ajusta por sensaciones. Faltan series comparables.'}
- const dir=assisted(e)?-1:1,step=setting(s,e).step
- const missed=r=>r.sets.some(t=>t.reps<e.lo||t.rir<rir-1)
- if(missed(last))return {load:Math.max(0,load-dir*step),flag:'review',label:records[1]&&missed(records[1].row)?'Dos sesiones exigentes. Revisa descanso y volumen.':'Revisa el esfuerzo. Prueba un paso más fácil.'}
- if(sets.every(t=>t.reps>=e.hi&&t.rir>=rir)&&e.n<=last.n){
-  if(load===0)return {...keep,label:'Rango completo. Revisa la dificultad antes de añadir carga.'}
-  return {load:Math.max(0,load+dir*step),flag:'up',label:dir===1?'Rango completo. Prueba un incremento.':'Rango completo. Prueba menos asistencia.'}
+ const step=setting(s,e).step,dir=assisted(e)?-1:1
+ const base={reps:e.lo,flag:'keep'}
+ if(!last)return {...base,label:'Calibra en la primera serie. Busca '+e.lo+' repeticiones con RIR '+rir+' en esta variante y rango.'}
+ const tail=sets.at(-1),load=tail.kg
+ const change=sign=>Math.min(2000,Math.max(0,Math.round((load+dir*step*sign)*100)/100))
+ if(addDays(weeks[0].start,14)<currentWeek())return {...base,label:'Han pasado varias semanas. Vuelve a calibrar antes de subir.'}
+ const mixed=sets.some(t=>t.kg!==load)
+ const hard=t=>t.reps<e.lo||t.reps+t.rir<e.lo+rir
+ if((mixed?[tail]:sets).some(hard)){
+  let lower=change(-1)
+  if(mixed&&dir===1&&sets[0].kg<load)lower=Math.min(lower,sets[0].kg+Math.floor((load-sets[0].kg)/(2*step))*step)
+  return {...base,load:lower,flag:'review',label:lower===load?'Usa una variante más fácil si hace falta.':assisted(e)?'Aumenta la ayuda para recuperar el margen.':'Reduce el peso y recupera el RIR objetivo.'}
  }
- return keep
+ const keep={...base,load}
+ if(weeks[1]?.rows.some(r=>r.sets.some(t=>t.kg===load&&hard(t)))&&sets.some(t=>t.rir<rir))return {...keep,label:'Dos semanas con poco margen. Repite el mínimo y revisa el descanso.'}
+ if(mixed||sets.length!==last.n||e.n>last.n)return {...keep,label:'Consolida la carga desde el mínimo del rango antes de subir.'}
+ const consistent=weeks[0].rows.every(r=>r.sets.length===r.n&&r.sets.every(t=>t.kg===load&&t.reps>=e.hi&&t.rir>=rir))
+ if(!consistent&&sets.every(t=>t.reps>=e.hi&&t.rir>=rir))return {...keep,label:'Confirma el máximo en todas las sesiones comparables de la semana antes de subir.'}
+ if(sets.every(t=>t.reps>=e.hi&&t.rir>=rir)&&load>0&&change(1)!==load)
+  return {...base,load:change(1),flag:'up',label:assisted(e)?'Reduce la ayuda y vuelve al mínimo.':'Sube un paso y vuelve al mínimo del rango.'}
+ const margin=sets.some(t=>t.rir<rir)
+ const i=sets.findIndex(t=>t.reps<e.hi)
+ const targets=sets.map((t,j)=>Math.max(e.lo,Math.min(e.hi,t.reps+Math.min(0,t.rir-rir)+(!margin&&j===i?1:0))))
+ return {...keep,targets,reps:targets[0],label:margin?'Mantén la carga y ajusta las repeticiones al RIR.':'Mantén la carga. Intenta sumar una repetición en una serie si conservas el RIR.'}
 }
 export function start(s,id){
  const {week,rir}=schedule(s)
@@ -129,12 +141,22 @@ export function weekData(s,offset=0){
 }
 const finite=(v,min,max)=>Number.isFinite(v)&&v>=min&&v<=max
 const integer=(v,min,max)=>Number.isInteger(v)&&finite(v,min,max)
-const validSet=t=>finite(t.kg,0,2000)&&integer(t.reps,1,600)&&integer(t.rir,0,10)
+const validSet=t=>finite(t.kg,0,2000)&&integer(t.reps,1,600)&&integer(t.rir,0,10)&&(t.bar==null?!t.converted:finite(t.bar,.1,100)&&finite(t.side,0,1000)&&Math.abs(t.kg-t.bar-2*t.side)<.001)
 export function validateFit(s){
  const f=s.fit,date=d=>typeof d==='string'&&/^\d{4}-\d\d-\d\d$/.test(d)&&Number.isFinite(Date.parse(d))
  const session=w=>w.plan===2&&date(w.date)&&Object.hasOwn(plans,w.routineId)&&Array.isArray(w.rows)&&w.rows.length===plans[w.routineId].length&&integer(w.index,0,w.rows.length-1)&&integer(w.rir,0,10)&&integer(w.week,1,16)&&finite(w.restUntil,0,1e14)&&(!w.last||(integer(w.last.i,0,w.rows.length-1)&&integer(w.last.j,0,w.rows[w.last.i].sets.length-1)))&&w.rows.every((e,i)=>e.key===plans[w.routineId][i][0]&&integer(e.variant,0,lifts[e.key].names.length-1)&&integer(e.n,1,8)&&integer(e.lo,1,600)&&integer(e.hi,e.lo,600)&&integer(e.rest,1,600)&&Array.isArray(e.sets)&&e.sets.length<=e.n&&e.sets.every(validSet))
  if(!s.workouts.every(w=>w.plan!==2||session(w)))return false
  if(f==null)return true
  if(f.photos!=null&&(!Array.isArray(f.photos)||!f.photos.every(x=>date(x.date)&&typeof x.image==='string'&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(x.image))))return false
- return (!f.active||session(f.active))&&Array.isArray(f.cardio)&&f.cardio.every(t=>date(t.date)&&typeof t.mode==='string'&&finite(t.minutes,1,1440)&&finite(t.effort,1,10)&&(t.km==null||finite(t.km,0,1000)))&&Array.isArray(f.metrics)&&f.metrics.every(t=>date(t.date)&&['waist','ankle','reach'].every(k=>t[k]==null||finite(t[k],-200,400)))&&f.choices&&typeof f.choices==='object'&&Object.entries(f.choices).every(([k,v])=>/^(A|B|C|CASA)\d$/.test(k)&&integer(v,0,lifts[plans[k.slice(0,-1)][+k.at(-1)][0]].names.length-1))&&f.prefs&&typeof f.prefs==='object'&&Object.values(f.prefs).every(p=>typeof p.note==='string'&&finite(p.step,.01,100))
+ return (!f.active||session(f.active))&&Array.isArray(f.cardio)&&f.cardio.every(t=>date(t.date)&&typeof t.mode==='string'&&finite(t.minutes,1,1440)&&finite(t.effort,1,10)&&(t.km==null||finite(t.km,0,1000)))&&Array.isArray(f.metrics)&&f.metrics.every(t=>date(t.date)&&['waist','ankle','reach'].every(k=>t[k]==null||finite(t[k],-200,400)))&&f.choices&&typeof f.choices==='object'&&Object.entries(f.choices).every(([k,v])=>/^(A|B|C|CASA)\d$/.test(k)&&integer(v,0,lifts[plans[k.slice(0,-1)][+k.at(-1)][0]].names.length-1))&&f.prefs&&typeof f.prefs==='object'&&Object.values(f.prefs).every(p=>typeof p.note==='string'&&finite(p.step,.01,100)&&(p.bar==null||finite(p.bar,.1,100)))
+}
+
+export function weeklyHistory(s,e){
+ const weeks=[]
+ for(const item of history(s,e,true).sort((a,b)=>b.date.localeCompare(a.date))){
+  const start=weekStart(item.date)
+  if(weeks.at(-1)?.start!==start)weeks.push({start,rows:[]})
+  weeks.at(-1).rows.push(item.row)
+ }
+ return weeks
 }

@@ -1,3 +1,5 @@
+import {barbell,roundKg,totalKg,convertRow,warmups} from '../lib/loading.js'
+import {weeklyHistory} from '../lib/strength.js'
 import {localDate,shortDate,addDays} from '../lib/dates.js'
 import {escapeHTML as h,pretty,shrinkPhoto} from '../lib/helpers.js'
 import {icon} from '../ui/icons.js'
@@ -45,6 +47,50 @@ function activities(s,p,w){
  line('<b>Movilidad · 15 min</b><small>'+(moved?'Hecha hoy':'Sin material')+'</small>',btn('move','Ver rutina'))+
  '<small>Estira sin rebotes ni dolor. El circuito de fuerza de casa está en Rutinas para los días sin gimnasio.</small>')
 }
+const prep={
+ A:'8 sentadillas sin carga, 8 retracciones de escápulas y 8 círculos de brazos por sentido.',
+ B:'8 bisagras de cadera sin carga, 8 remos suaves con banda y 8 flexiones en pared.',
+ C:'8 sentadillas sin carga, 8 balanceos de tobillo por lado y 8 flexiones en pared.',
+ CASA:'Marcha suave, 8 sentadillas al aire y 8 círculos de brazos por sentido.'
+}
+function prepare(id){
+ return '<details><summary>Calentamiento · '+gym(id)+'</summary><p>Si vienes andando, pasa a la movilidad. Si no, camina o pedalea suave 3–5 min.</p><p>'+prep[id]+'</p><small>Haz las aproximaciones antes de cada básico. No cuentan como series de trabajo.</small></details>'
+}
+function ramp(e,load,pref){
+ if(!['bench','squat','hinge','press','military','pull','row','incline'].includes(e.key))return ''
+ const bar=barbell(e)?pref.bar:0
+ const steps=bar==null||assisted(e)?[]:warmups(load,bar,pref.step)
+ return '<details><summary>Series de aproximación</summary><p>'+(steps.length?steps.map(x=>pretty(x.kg)+' kg × '+x.reps).join(' → '):'Empieza con una carga fácil para 6–8 repeticiones. Si lo necesitas, haz otras 3 algo más pesadas.')+'</p><small>Sin fatiga. Ajusta al material disponible y omite estas series del registro.</small></details>'
+}
+function goal(e,t){
+ return (t.load!=null&&!timed(e)?pretty(t.load)+' '+tag(e)+' · ':'')+(t.targets?t.targets.join(' / ')+' reps':e.n+' × '+(t.reps||e.lo)+(timed(e)?' s':' reps'))
+}
+function guide(s,rows,rir){
+ return section('Progresión semanal','<p>Completa todas las series en el máximo del rango con la misma carga y RIR '+rir+' o más. Después sube el paso configurado y vuelve al mínimo. Si añades series, consolida primero.</p><small>Objetivos orientativos por serie. Ajusta el salto de carga en el engranaje.</small>'+rows.map(e=>{
+ const t=advice(s,e,rir),weeks=weeklyHistory(s,e)
+ const bar=barbell(e)&&setting(s,e).bar
+ const side=bar&&t.load>=bar?' · '+pretty((t.load-bar)/2)+' kg por lado':''
+ const log=weeks.slice(0,2).map(w=>'<p class="minor">Semana del '+shortDate(w.start)+'<br>'+w.rows.map(summary).join('<br>')+'</p>').join('')
+ const flag=t.load==null?'Calibrar':t.flag==='up'?'Subir dificultad':t.flag==='review'?'Ajustar':weeks.length?'Mantener':'Calibrar'
+ return '<details><summary>'+title(e)+'<br><small>'+flag+' · '+goal(e,t)+side+'</small></summary><p>'+t.label+'</p>'+log+'</details>'
+ }).join(''))
+}
+function historyBar(s,w,r){
+ if(!barbell(r))return ''
+ const key=s.workouts.indexOf(w)+'-'+w.rows.indexOf(r)
+ return r.sets.every(t=>t.converted)?btn('undo-bar','Deshacer conversión',key,'fit-link'):r.sets.every(t=>t.bar==null)?btn('history-bar','Convertir discos por lado a peso total',key,'fit-link'):''
+}
+function findRow(s,id){
+ const [i,j]=id.split('-').map(Number)
+ return s.workouts[i].rows[j]
+}
+if(typeof document!=='undefined')document.addEventListener('input',ev=>{
+ const x=ev.target
+ if(x.name!=='kg'||x.form?.id!=='fit-set')return
+ const out=x.form.querySelector('[data-bar-total]')
+ if(out)out.textContent=x.value&&x.validity.valid?'Total con barra · '+pretty(roundKg(2*Number(x.value)+Number(out.dataset.barTotal)))+' kg':'Introduce los discos de un lado'
+})
+
 function today(s,p,w){
  const id=p.next,rows=build(s,id),last=s.workouts.filter(t=>t.plan===2&&t.routineId!=='CASA').at(-1)
  const count=w.w.filter(t=>t.routineId!=='CASA').length
@@ -55,6 +101,7 @@ function today(s,p,w){
  <div class="fit-ribbon">${['A','B','C'].map(k=>btn('preview',k+' · '+total({rows:build(s,k)})+' series',k,k===id?'on':'')).join('')}</div>
  ${last&&timing(last)?'<p>Última sesión · '+gym(last.routineId)+'<br>'+timing(last)+'</p>':''}
  ${recent?'<p class="minor">Ya entrenaste '+(last.date===localDate()?'hoy':'ayer')+'. Deja un día sin pesas entre sesiones. Puedes hacer movilidad.</p>':''}
+ ${prepare(id)}
  ${main('start',icon('dumbbell',20)+' Empezar '+(id==='CASA'?'en casa':'rutina '+id),id)}
  ${btn('preview','Ver ejercicios o cambiar rutina',id,'fit-link')}</section>
  ${section('Esta semana',`<small>${weekLabel(w)}</small><div class="fit-count">${[['Gimnasio',count,3],['Cardio',w.cardio.length,2],['Movilidad',w.moves,5]].map(([l,n,t])=>'<div><small>'+l+'</small><strong>'+n+'<small> / '+t+'</small></strong>'+progressBar(n,t)+'</div>').join('')}</div>`)}
@@ -65,8 +112,8 @@ function today(s,p,w){
 function stepper(name,label,val,min,max,step){
  return `<div class="fit-step"><label for="fit-${name}">${label}</label><div>${btn('step',icon('minus',18),name,'',`aria-label="Restar ${label}" data-delta="-${step}"`)}<input required type="number" min="${min}" max="${max}" step="${name==='kg'?'any':1}" value="${val??''}" placeholder="—" id="fit-${name}" name="${name}" inputmode="${name==='kg'?'decimal':'numeric'}">${btn('step',icon('plus',18),name,'',`aria-label="Sumar ${label}" data-delta="${step}"`)}</div></div>`
 }
-function setFields(e,v,step){
- return `<div class="fit-inputs">${timed(e)?'<input type="hidden" name="kg" value="0">':stepper('kg',tag(e),v.kg,0,2000,step)}${stepper('reps',timed(e)?'Segundos':'Repeticiones',v.reps,1,600,timed(e)?5:1)}${timed(e)?'<input type="hidden" name="rir" value="0">':stepper('rir','RIR',v.rir,0,10,1)}</div>`
+function setFields(e,v,step,bar=0){
+ return `<div class="fit-inputs">${timed(e)?'<input type="hidden" name="kg" value="0">':stepper('kg',bar?'kg por lado':barbell(e)?'kg totales':tag(e),v.kg,0,2000,step)}${stepper('reps',timed(e)?'Segundos':'Repeticiones',v.reps,1,600,timed(e)?5:1)}${timed(e)?'<input type="hidden" name="rir" value="0">':stepper('rir','RIR',v.rir,0,10,1)}</div>`
 }
 function rest(a){
  const secs=Math.max(0,Math.ceil((a.restUntil-Date.now())/1000))
@@ -91,10 +138,10 @@ export function tick(){
 }
 function live(s,a){
  const e=a.rows[a.index],pref=setting(s,e),prev=history(s,e)[0],tip=advice(s,e,a.rir),last=e.sets.at(-1),all=done(a)===total(a)
- const prior=history(s,e,true)[0]?.row
- const typical=prior?.sets[e.sets.length]
- const reps=typical?Math.min(e.hi,Math.max(e.lo,tip.flag==='up'?e.lo:typical.reps)):last?.reps??(a.week===1&&e.hi===8?8:e.lo)
- const kg=last?.kg??tip.load??(['rev','bag','push','bagrow','bridge'].includes(e.key)?0:undefined)
+ const reps=timed(e)?Math.min(e.hi,(last?.reps??prev?.row.sets.at(-1)?.reps??e.lo-5)+5):tip.targets?.[e.sets.length]??tip.reps??e.lo
+ const load=last?.kg??tip.load??(['rev','bag','push','bagrow','bridge'].includes(e.key)?0:undefined)
+ const bar=barbell(e)&&Number.isFinite(pref.bar)&&pref.bar>0?pref.bar:0
+ const kg=bar?load>=bar?roundKg((load-bar)/2):undefined:load
  const key=a.routineId+a.index
  return `<div class="fit-grid"><div>
  <section class="card fit-live">${line('<b>'+gym(a.routineId)+' · '+shortDate(a.date)+'</b>',done(a)+' / '+total(a)+' series')}${progressBar(done(a),total(a))}
@@ -104,11 +151,15 @@ function live(s,a){
  <p class="minor">${e.n} × ${rep(e)} · ${timed(e)?'Postura estable':'Objetivo RIR '+a.rir} · ${clock(e.rest)} de descanso</p>
  ${e.sets.length<e.n&&a.rows.some(r=>r!==e&&r.sets.length<r.n)?btn('defer',a.routineId==='CASA'?'Dejar para después':'Máquina ocupada · Dejar para después','','btn btn-wide'):''}
  ${a.rows.map((r,i)=>r.deferred&&r!==e&&r.sets.length<r.n?btn('focus','Retomar · '+title(r)+' ('+r.sets.length+'/'+r.n+')',a.routineId+i,'fit-link'):'').join('')}
+ ${!done(a)?prepare(a.routineId):''}
+ ${!last?ramp(e,load,pref):''}
  ${pref.note?'<p class="fit-note">'+h(pref.note)+'</p>':''}
  ${prev?'<details><summary>Última vez · '+shortDate(prev.date)+' · '+(timed(e)?'':pretty(prev.row.sets[0].kg)+' '+tag(e)+' · ')+prev.row.sets.map(t=>t.reps).join(' / ')+'</summary><small>'+summary(prev.row)+'</small></details>':''}
  ${e.sets.length<e.n?`<form id="fit-set">
  <div class="fit-advice">${!last&&tip.load!=null&&!timed(e)?'<b>Sugerencia · '+pretty(tip.load)+' '+tag(e)+'</b><br>':''}${last?'Revisa las cifras antes de confirmar.':tip.label}</div>
- ${setFields(e,{kg,reps,rir:a.rir},pref.step)}
+ ${barbell(e)?btn('variant',bar?'Barra de '+pretty(bar)+' kg · Cambiar':'Peso total · Activar discos por lado',key,'fit-link'):''}
+ ${setFields(e,{kg,reps,rir:a.rir},bar?pref.step/2:pref.step,bar)}
+ ${bar?'<b data-bar-total="'+bar+'">'+(kg!=null?'Total con barra · '+pretty(load)+' kg':'Introduce los discos de un lado')+'</b>':''}
  ${submit(icon('check',18)+' Guardar serie '+(e.sets.length+1)+' de '+e.n)}
  <small class="fit-center">${timed(e)?'Respira con normalidad.':'RIR = repeticiones que aún podrías hacer. Usa 0 kg sin carga extra.'}</small></form>`:''}
  ${e.sets.map((t,i)=>line('Serie '+(i+1)+' · '+setText(e,t),btn('edit','Editar',i,'text-link'))).join('')}
@@ -123,9 +174,9 @@ function plan(s,p){
  ${section(names[id],line('<small>'+total({rows})+' series · '+(full?'Plan completo':'Ciclo '+p.week)+'</small>',btn('full',full?'Ver ciclo actual':'Ver plan completo','','text-link'))+
  listRows(rows,'plan',id)+'<p class="minor">Toca un ejercicio para elegir variante, ajustar el incremento o guardar la posición de la máquina.</p>'+
  (s.fit?.active?main('tab','Volver a la sesión','today'):full?btn('full','Volver al ciclo actual','','btn btn-wide'):main('start','Empezar '+(id==='CASA'?'en casa':'rutina '+id),id)))}</div>
- <div>${section('16 ciclos de tres sesiones',`<p>Alterna A, B y C con un día sin pesas entre ellas. Una sesión de casa mantiene el turno del gimnasio. Las pausas no adelantan el plan.</p>
+ <div>${prepare(id)}${guide(s,rows,full?2:p.rir)}${section('16 ciclos de tres sesiones',`<p>Alterna A, B y C con un día sin pesas entre ellas. Una sesión de casa mantiene el turno del gimnasio. Las pausas no adelantan el plan.</p>
  ${[['1 · Reactivación','14 series · RIR 3'],['2 · Adaptación','17 series · RIR 2–3'],['3–6 · Progresión','20 / 19 / 20 series'],['7–10 · Intensificación','Básicos a RIR 2'],['11–15 · Especialización','Prioriza puntos débiles'],['16 · Evaluación','Compara tus marcas']].map(([l,r])=>line(l,'<small>'+r+'</small>')).join('')}
- <p class="minor">Desde el ciclo 3, deja 1–2 repeticiones en reserva. Si alcanzas el máximo de todas las series a RIR 2 o más, prueba el siguiente peso. Mantén el recorrido y la técnica. En el ciclo 16 se conserva la rutina para revisar los resultados.</p>`)}
+ <p class="minor">Desde el ciclo 3, deja 2 repeticiones en reserva. Si alcanzas el máximo de todas las series a RIR 2 o más, prueba el siguiente peso. Mantén el recorrido y la técnica. En el ciclo 16 se conserva la rutina para revisar los resultados.</p>`)}
  ${activities(s,p,weekData(s))}</div></div>`
 }
 function stats(s){
@@ -148,7 +199,7 @@ function stats(s){
  hist.slice(0,8).map(t=>line(shortDate(t.date),'<small>'+summary(t.row)+'</small>')).join('')
  }
  return `<div class="fit-grid"><div>${section('Marcas de fuerza',liftView)}
- ${section('Historial de fuerza',past.length?past.map(w=>'<details><summary>'+shortDate(w.date)+' · '+h(gym(w.routineId))+(w.plan===2?' · '+done(w)+' series'+(timing(w)?'<br>'+timing(w):''):' · registro anterior')+'</summary>'+(w.plan===2?w.rows.filter(r=>r.sets.length).map(r=>'<p><b>'+title(r)+'</b><small>'+summary(r)+'</small></p>').join(''):'<small>Sesión guardada sin desglose de series.</small>')+'</details>').join(''):'<p>Tus sesiones aparecerán aquí.</p>')}</div>
+ ${section('Historial de fuerza',past.length?past.map(w=>'<details><summary>'+shortDate(w.date)+' · '+h(gym(w.routineId))+(w.plan===2?' · '+done(w)+' series'+(timing(w)?'<br>'+timing(w):''):' · registro anterior')+'</summary>'+(w.plan===2?w.rows.filter(r=>r.sets.length).map(r=>'<p><b>'+title(r)+'</b><small>'+summary(r)+'</small>'+historyBar(s,w,r)+'</p>').join(''):'<small>Sesión guardada sin desglose de series.</small>')+'</details>').join(''):'<p>Tus sesiones aparecerán aquí.</p>')}</div>
  <div>${section('Resistencia',btn('cardio','Registrar cardio','','btn btn-wide')+'<p class="minor">Para comparar, repite 20 minutos con el mismo recorrido, modalidad y esfuerzo.</p>'+
  (duration.length?'<h3>Distancia en 20 minutos</h3>'+duration.slice(0,6).map(t=>line(shortDate(t.date)+' · '+h(t.mode),pretty(t.km)+' km · '+t.effort+'/10')).join(''):'')+
  f.cardio.slice(-8).reverse().map((t,i)=>line(h(t.mode)+' · '+t.minutes+' min<small>'+shortDate(t.date)+' · '+t.effort+'/10'+(t.km?' · '+pretty(t.km)+' km':'')+'</small>',btn('cardio','Editar',f.cardio.length-i-1,'text-link'))).join(''))}
@@ -167,7 +218,10 @@ function analysis(s,p,w){
  <div class="fit-grid"><div>${section('Series por músculo','<p class="minor">Hechas esta semana frente a un ciclo A/B/C de referencia '+(p.week<3?'de adaptación (ciclo '+p.week+')':'completo')+'. Incluye las series de casa y las que ya guardaste en una sesión abierta.</p>'+
  Object.entries(target).map(([m,t])=>'<div class="fit-volume">'+line(m,'<b>'+pretty(w.v[m]||0)+'</b> / '+pretty(t))+progressBar(w.v[m]||0,t)+'</div>').join('')+
  '<small>Estimación por serie. El músculo principal suma 1 y el secundario 0,5. Una misma serie puede estimular varios músculos. Los registros antiguos sin detalle quedan fuera.</small>')}</div>
- <div>${section('Resumen semanal',line('Sesiones de fuerza',w.w.length)+line('Series registradas',sum(rows,r=>r.sets.length))+line('Resistencia',w.minutes+' min')+line('Movilidad',w.moves+' días')+line('Peso medio (kg)',avg(s.weights,'weight'))+line('Peso medio anterior (kg)',avg(s.weights,'weight',-7))+line('Sueño medio (h)',avg(s.sleep,'hours'))+btn('health','Peso, sueño y copia de seguridad','','fit-link'))}
+ <div>${offset===0?section('Próximas cargas','<p>Previsión si sigues el orden A → B → C. Se recalcula al guardar cada sesión. Toca un ejercicio para comparar las dos últimas semanas con datos del mismo rango y variante.</p>'+[0,1,2].map(n=>{
+ const id='ABC'[('ABC'.indexOf(p.next)+n)%3],cycle=Math.min(16,1+Math.floor((p.count+n)/3)),rir=cycle===1?3:2
+ return '<details><summary>'+gym(id)+' · Ciclo '+cycle+' · RIR '+rir+'</summary>'+guide(s,build(s,id,cycle),rir)+'</details>'
+ }).join('')):''}${section('Resumen semanal',line('Sesiones de fuerza',w.w.length)+line('Series registradas',sum(rows,r=>r.sets.length))+line('Resistencia',w.minutes+' min')+line('Movilidad',w.moves+' días')+line('Peso medio (kg)',avg(s.weights,'weight'))+line('Peso medio anterior (kg)',avg(s.weights,'weight',-7))+line('Sueño medio (h)',avg(s.sleep,'hours'))+btn('health','Peso, sueño y copia de seguridad','','fit-link'))}
  ${section('Cómo ajustar el esfuerzo',warnings.length?'<p>Revisa la carga en '+[...new Set(warnings)].join(', ')+'. Algunas series quedaron por debajo del rango o demasiado cerca del fallo. Si se repite, revisa también tu descanso y el volumen.</p>':'<p>Al completar todas las series en el máximo del rango con el RIR previsto, la app propondrá un aumento. Si sube el número de series, conserva primero el peso.</p>')}
  </div></div>`
 }
@@ -188,10 +242,20 @@ export async function trainingAction(action,el,s,api){
  const modal=(name,body,sub='')=>showModal(modalHeading(name,sub)+body)
  const form=(k,b,t)=>'<form class="form-grid" id="fit-'+k+'">'+b+submit(t)+'</form>'
  switch(action){
+ case 'history-bar':{
+ const r=findRow(s,id)
+ return modal(title(r),form('convert','<input type="hidden" name="row" value="'+h(id)+'"><p>Solo si anotaste los discos de un lado en todas las series. La app sumará ambos lados y la barra.</p>'+input('bar','Peso real de la barra (kg)',.1,100,setting(s,r).bar??'','any','required'),'Revisar totales'),summary(r))
+ }
+ case 'undo-bar':{
+ const r=findRow(s,id)
+ if(!r.sets.every(t=>t.converted)||!confirm('¿Recuperar los números originales de este ejercicio?'))return
+ r.sets=r.sets.map(({converted,side,bar,...t})=>({...t,kg:side}))
+ return commit('Registro original recuperado')
+ }
  case 'health':return go('health')
  case 'tab':tab=id;offset=0;return render(true)
  case 'week':offset=Math.min(0,offset+Number(id));return render()
- case 'preview':tab='plan';preview=id;return render(true)
+ case 'preview':full=false;tab='plan';preview=id;return render(true)
  case 'full':full=!full;return render()
  case 'start':
  if(a)return
@@ -212,6 +276,7 @@ export async function trainingAction(action,el,s,api){
  const x=el.closest('form').elements[id]
  const v=x.value===''?0:Number(x.value)
  x.value=Math.min(+x.max,Math.max(+x.min,Math.round((v+Number(el.dataset.delta))*100)/100))
+ x.dispatchEvent(new Event('input',{bubbles:true}))
  return}
  case 'variant':{
  const rid=id.slice(0,-1),i=+id.at(-1),liveEdit=a&&a.routineId===rid
@@ -220,6 +285,7 @@ export async function trainingAction(action,el,s,api){
  <label class="field">Ejercicio<select name="variant" ${e.sets.length?'disabled':''}>${lifts[e.key].names.map((n,i)=>option(i,n,e.variant)).join('')}</select></label>
  ${e.sets.length?'<small>Ya hay series guardadas. Se conserva la variante de esta sesión.</small>':''}
  <label class="field">Ajustes de esta variante<input name="note" maxlength="120" placeholder="Ej. Asiento 4, agarre neutro" value="${h(prefs.note)}"></label>
+ <div id="bar-option" ${barbell(e)?'':'hidden'}>${input('bar','Peso de barra (kg) · vacío para registrar totales',.1,100,prefs.bar??'')}<small>Al indicar la barra, introduce los discos de un solo lado. El salto de carga es total.</small></div>
  ${timed(e)?'<input type="hidden" name="step" value="1">':input('step','Salto de carga (kg)',.01,100,prefs.step,'any','required')}
  <small>Las cargas se recuerdan por variante. Usa siempre la misma máquina para comparar.</small>`,'Guardar ajustes'))
  }
@@ -256,19 +322,30 @@ export function variantChange(form,s){
  const pref=setting(s,r)
  form.elements.note.value=pref.note
  form.elements.step.value=pref.step
+ form.elements.bar.value=pref.bar??''
+ form.querySelector('#bar-option').hidden=!barbell(r)
 }
 export async function trainingSubmit(form,s,api){
  const f=s.fit,a=f.active,fd=new FormData(form),v=Object.fromEntries(fd),idx=+v.index
  let message=''
  switch(form.id){
+ case 'fit-convert':{
+ const r=findRow(s,v.row),sets=convertRow(r,+v.bar)
+ if(!confirm(title(r)+' · '+sets.map((t,i)=>r.sets[i].kg+' → '+t.kg+' kg').join(' / ')+'\n¿Guardar estos totales y usar esta barra en adelante?'))return
+ r.sets=sets
+ f.prefs[title(r)]={...setting(s,r),bar:+v.bar}
+ message='Totales guardados. En adelante anota los discos por lado.';break
+ }
  case 'fit-variant':{
  const rid=v.key.slice(0,-1),i=+v.key.at(-1),r=a?.routineId===rid?a.rows[i]:build(s,rid)[i]
  if(!r.sets.length){r.variant=+v.variant;f.choices[v.key]=r.variant}
- f.prefs[title(r)]={note:v.note.trim(),step:+v.step};message='Ajustes guardados';break
+ f.prefs[title(r)]={note:v.note.trim(),step:+v.step,...(barbell(r)&&+v.bar>0?{bar:+v.bar}:{})};message='Ajustes guardados';break
  }
  case 'fit-set':case 'fit-edit':{
  const t={kg:+v.kg,reps:+v.reps,rir:+v.rir},i=a.index
  if(form.id==='fit-set'){
+ const r=a.rows[i],bar=setting(s,r).bar
+ if(barbell(r)&&bar){t.side=t.kg;t.bar=bar;t.kg=totalKg(t.side,bar)}
  const j=a.rows[i].sets.length;record(a,t);a.last={i,j}
  }else{a.rows[i].sets[idx]=t;message='Serie corregida'}
  window.scrollTo(0,0);break}
