@@ -74,14 +74,32 @@ export function start(s,id){
  const {week,rir}=schedule(s)
  return {plan:2,routineId:id,date:localDate(),week,rir,rows:build(s,id),index:0,restUntil:0,started:Date.now()}
 }
+function nextOpen(a){
+ let fallback=-1
+ for(let step=1;step<a.rows.length;step++){
+  const i=(a.index+step)%a.rows.length,r=a.rows[i]
+  if(r.sets.length>=r.n)continue
+  if(!r.deferred)return i
+  if(fallback<0)fallback=i
+ }
+ return fallback
+}
+export function deferExercise(a){
+ const next=nextOpen(a)
+ if(next<0||a.rows[a.index].sets.length>=a.rows[a.index].n)return false
+ a.rows[a.index].deferred=true
+ a.index=next
+ return true
+}
 export function record(a,set){
  const row=a.rows[a.index]
  if(!row||row.sets.length>=row.n||!validSet(set))throw Error('Revisa los valores de la serie.')
  row.sets.push(set)
  a.restUntil=Date.now()+row.rest*1000
  if(row.sets.length===row.n){
- const next=a.rows.findIndex((r,i)=>i>a.index&&r.sets.length<r.n)
- a.index=next>=0?next:Math.max(0,a.rows.findIndex(r=>r.sets.length<r.n))
+ delete row.deferred
+ const next=nextOpen(a)
+ if(next>=0)a.index=next
  }
 }
 export function finish(s,advance){

@@ -1,7 +1,7 @@
 import {localDate,shortDate,addDays} from '../lib/dates.js'
 import {escapeHTML as h,pretty,shrinkPhoto} from '../lib/helpers.js'
 import {icon} from '../ui/icons.js'
-import {empty,names,lifts,build,title,assisted,timed,setting,schedule,history,advice,weekData,volume,done,total,start,record,finish,sum} from '../lib/strength.js'
+import {empty,names,lifts,build,title,assisted,timed,setting,schedule,history,advice,weekData,volume,done,total,start,record,deferExercise,finish,sum} from '../lib/strength.js'
 let tab='today',offset=0,preview='',full=false,trend=''
 const tabs={today:'Hoy',plan:'Rutinas',stats:'Progreso',analysis:'Análisis'}
 const btn=(a,t,id='',cls='btn',extra='')=>`<button type="button" class="${cls}" data-action="fit-${a}" data-id="${h(id)}" ${extra}>${t}</button>`
@@ -34,7 +34,7 @@ const progressBar=(n,t)=>`<div class="fit-track"><i style="width:${Math.min(100,
 function listRows(rows,mode,id){
  return rows.map((e,i)=>{
  const complete=e.sets.length===e.n,active=mode==='live',label=active?e.sets.length+'/'+e.n:e.n+' × '+e.lo+'–'+e.hi+(timed(e)?' s':'')
- return btn(active?'focus':'variant',`<span class="fit-num ${complete?'checked':''}">${complete?icon('check',18):i+1}</span><span class="fit-name"><b>${title(e)}</b><small>${active?rep(e)+' · ':''}${clock(e.rest)} de descanso</small></span><b>${label}</b>${icon(active?'list':'settings',16)}`,id+i,'fit-row')
+ return btn(active?'focus':'variant',`<span class="fit-num ${complete?'checked':''}">${complete?icon('check',18):i+1}</span><span class="fit-name"><b>${title(e)}</b><small>${active&&e.deferred&&!complete?'Pendiente · ':''}${active?rep(e)+' · ':''}${clock(e.rest)} de descanso</small></span><b>${label}</b>${icon(active?'list':'settings',16)}`,id+i,'fit-row')
  }).join('')
 }
 function activities(s,p,w){
@@ -87,6 +87,8 @@ function live(s,a){
  ${all?'<h2>Series completadas</h2><p>Guarda la sesión para actualizar tu progreso.</p>'+main('finish','Finalizar sesión'):rest(a)}
  ${line('<h2>'+title(e)+'</h2>',btn('variant',icon('settings',19),key,'icon-btn outline','aria-label="Máquina y ajustes"'))}
  <p class="minor">${e.n} × ${rep(e)} · ${timed(e)?'Postura estable':'Objetivo RIR '+a.rir} · ${clock(e.rest)} de descanso</p>
+ ${e.sets.length<e.n&&a.rows.some(r=>r!==e&&r.sets.length<r.n)?btn('defer',a.routineId==='CASA'?'Dejar para después':'Máquina ocupada · Dejar para después','','btn btn-wide'):''}
+ ${a.rows.map((r,i)=>r.deferred&&r!==e&&r.sets.length<r.n?btn('focus','Retomar · '+title(r)+' ('+r.sets.length+'/'+r.n+')',a.routineId+i,'fit-link'):'').join('')}
  ${pref.note?'<p class="fit-note">'+h(pref.note)+'</p>':''}
  ${prev?'<details><summary>Última vez · '+shortDate(prev.date)+' · '+(timed(e)?'':pretty(prev.row.sets[0].kg)+' '+tag(e)+' · ')+prev.row.sets.map(t=>t.reps).join(' / ')+'</summary><small>'+summary(prev.row)+'</small></details>':''}
  ${e.sets.length<e.n?`<form id="fit-set">
@@ -180,7 +182,10 @@ export async function trainingAction(action,el,s,api){
  if(a)return
  if(s.workouts.some(w=>w.plan===2&&w.date===today)&&!confirm('Ya has entrenado hoy. ¿Quieres registrar una segunda sesión independiente?'))return
  f.active=start(s,id);resetTraining();window.scrollTo(0,0);return commit('Sesión abierta')
- case 'focus':a.index=Number(id.at(-1));window.scrollTo(0,0);return render()
+ case 'defer':
+ if(!a||!deferExercise(a))return
+ window.scrollTo(0,0);return commit('Ejercicio pendiente. Volverás a él al final.')
+ case 'focus':a.index=Number(id.at(-1));window.scrollTo(0,0);return commit()
  case 'last':a.index=a.last.i;render();return showEdit(a.last.j)
  case 'edit':return showEdit(+id)
  case 'remove':{
