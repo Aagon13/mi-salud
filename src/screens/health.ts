@@ -10,7 +10,7 @@ export function health(s:AppData):string {
  const min=Math.min(...weights.map(w=>w.weight),last??70)-1;
  const max=Math.max(...weights.map(w=>w.weight),s.settings.goalWeight)+1;
  return `<section class="page-intro"><div class="eyebrow">SALUD Y PROGRESO</div><h1>Tu evolución</h1><p>Peso, horas de descanso y copias de seguridad de tus datos.</p></section>
- <section class="card release-card"><div class="release-actions"><h2>Mi Salud · v1.2</h2><button class="btn" data-action="check-update">Buscar actualizaciones</button></div>
+ <section class="card release-card"><div class="release-actions"><h2>Mi Salud · v1.2.1</h2><button class="btn" data-action="check-update">Buscar actualizaciones</button></div>
  <p class="minor">Guardado en este navegador. Cada dispositivo y cada dirección web tienen su propia copia.</p>
  <div class="history-row"><b>Despensa</b><span>${s.pantry.length} productos</span></div>
  <div class="history-row"><b>Compras</b><span>${s.purchases?.length??0} artículos · ${s.market?.bills?.length??0} compras finalizadas</span></div>

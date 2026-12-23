@@ -1,6 +1,7 @@
 // Costes de referencia del plan, normalizados por kilo, litro o unidad.
 // Composición aproximada por 100 g/ml o por pieza, en crudo salvo indicación.
 import {addDays,localDate,currentWeek} from '../lib/dates.js'
+import {addEverydayRecipes} from './habitual.js'
 import {normalizeName as norm,unitGroup,toBase,joinKey} from '../lib/helpers.js'
 export const cats=['Frutas y verduras','Carne y pescado','Lácteos y huevos','Pan y cereales','Legumbres','Despensa y otros']
 const db=[
@@ -41,12 +42,22 @@ const db=[
 ['🫘','Alubias cocidas',4,'g',2.4,110,7.5,6.5],
 ['🫒','Aceite de oliva virgen extra',5,'ml',8,820,0,0],
 ['🥜','Frutos secos naturales',5,'g',11,620,18,8],
-['🌻','Pipas de calabaza',5,'g',10,560,30,6]
+['🌻','Pipas de calabaza',5,'g',10,560,30,6],
+// Formato de kéfir vendido por peso. Conserva el formato en ml del menú base.
+['🥛','Kéfir natural',2,'g',null,62,3.5,0],
+// Valores de composición orientativos por 100 g; sin precio de tienda inventado.
+['🍫','Cacao puro en polvo',5,'g',null,228,19.6,37],
+['🌱','Lino molido',5,'g',null,534,18.3,27.3],
+['🍗','Alitas de pollo partidas',1,'g',null,124,11.4,0], // peso con hueso; aprox. 65 % comestible
+['🥬','Lechuga',0,'g',null,15,1.4,1.3],
+['🥕','Zanahoria',0,'g',null,41,.9,2.8],
+['🫒','Aceitunas rellenas de anchoa',5,'g',null,145,1,3.3],
+['🍞','Pan rallado',3,'g',null,395,13,4.5]
 ]
 export const catalog=db.map(([emoji,name,category,unit,rate,k,p,f])=>({emoji,name,category,unit,rate,k,p,f}))
-export const info=n=>catalog.find(i=>norm(i.name)===norm(n||''))
+export const info=(n,u)=>catalog.find(i=>norm(i.name)===norm(n||'')&&(!u||unitGroup(u)===i.unit))
 export function macros(r){
- const a=[0,0,0];for(let i of r.ingredients){let x=info(i.name);if(!x||unitGroup(i.unit)!==x.unit)return null
+ const a=[0,0,0];for(let i of r.ingredients){let x=info(i.name,i.unit);if(!x)return null
  ;[x.k,x.p,x.f].forEach((num,j)=>a[j]+=num*toBase(i.quantity,i.unit)/(x.unit==='ud'?1:100)/r.servings)}
  return a
 }
@@ -95,5 +106,5 @@ export function upgrade(s){
  if(!s.plan.length)fillWeek(s,currentWeek())
  if(!s.groceries.length)s.market.config={start:currentWeek(),days:7,only:false}
  }
- return s
+ return addEverydayRecipes(s,norm)
 }

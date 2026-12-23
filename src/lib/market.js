@@ -39,7 +39,7 @@ export function offers(s,k){
 export function quote(s,g){
  if(g.price!=null)return {price:g.price,est:false,store:g.store}
  let best=offers(s,key(g)).find(x=>!g.store||norm(x.store)===norm(g.store))
- let item=info(group(g)),r=best?rate(best):item?.unit===unitGroup(g.unit)?item.rate:null
+ let item=info(group(g),g.unit),r=best?rate(best):item?.rate??null
  return {price:r==null?null:Math.round(r*toBase(g.quantity,g.unit)*100/factor(g.unit))/100,est:true,store:g.store||best?.store||''}
 }
 export const usable=x=>!x.expiry||x.expiry>=localDate()

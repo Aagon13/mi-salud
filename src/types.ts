@@ -32,6 +32,8 @@ export interface MarketState {
   exclude:string[]; overrides:Record<string,Partial<GroceryItem>>;
 }
 export interface AppData {
+  /** Colección incorporada una vez; se conservan ediciones y eliminaciones. */
+  habitualRecipePack?: 1;
   fit?: {active?:unknown};
   market?: MarketState;
   version: 1; pantry: PantryItem[]; recipes: Recipe[];
