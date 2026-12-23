@@ -297,3 +297,8 @@ main .section-heading h2{margin:0}
 .release-card .minor{margin:8px 0}
 #main-content .fit .fit-step input{color:var(--ink);background:white}
 @media(min-width:901px){.version-banner:not([hidden]){bottom:25px}}
+.fit-step label .fit-goal{display:block;color:#076145;font-weight:700;font-size:.82rem;margin-top:3px;font-variant-numeric:tabular-nums}
+.fit-live #fit-set .fit-step>div{flex:0 0 59%;grid-template-columns:42px minmax(0,1fr) 42px}
+.fit-live .fit-step input{width:100%;min-width:0}
+.fit-live [data-bar-total]{display:block;text-align:right;margin-bottom:8px}
+.fit-live #fit-set{margin-bottom:5px}

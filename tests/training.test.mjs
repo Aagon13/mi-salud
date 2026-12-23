@@ -152,3 +152,23 @@ assert.equal(isValidBackup(next),true)
  assert.match(training(state),/Rutina A · Ciclo 2 · RIR 2/)
  resetTraining()
 }
+{
+ const {exerciseCSV,resetTraining}=await import('../dist/assets/screens/fitness.js')
+ const state=upgrade(initialData())
+ state.fit=empty()
+ const session=state.fit.active=start(state,'A')
+ for(let i=0;i<3;i++)record(session,{kg:40,reps:8,rir:3})
+ finish(state,true)
+ const csv=exerciseCSV(state,session.rows[0])
+ assert.match(csv,/Press banca/)
+ assert.doesNotMatch(csv,/Sentadilla/)
+ assert.equal(csv.split('\r\n').length,3)
+ resetTraining()
+ state.fit.active=start(state,'A')
+ state.fit.prefs['Press banca']={bar:20,step:5,note:''}
+ const html=training(state)
+ assert.ok(html.includes('Objetivo 12,5'))
+ assert.match(html,/Objetivo 6/)
+ assert.match(html,/Descargar CSV/)
+ assert.doesNotMatch(html,/Revisa las cifras|Sugerencia ·/)
+}
