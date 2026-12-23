@@ -302,3 +302,14 @@ main .section-heading h2{margin:0}
 .fit-live .fit-step input{width:100%;min-width:0}
 .fit-live [data-bar-total]{display:block;text-align:right;margin-bottom:8px}
 .fit-live #fit-set{margin-bottom:5px}
+.fit .gym-extra{display:flex;width:100%;align-items:center;text-align:left;justify-content:space-between;gap:6px;padding:14px 0;color:#163d34;border-bottom:1px solid #e4eee9}
+.fit .gym-extra:last-child{border-bottom:0;padding-bottom:3px}
+.fit .gym-extra strong{color:#08634b;font-size:.92rem}
+.fit .gym-extra small{display:block;color:#526960;margin-top:3px}
+.fit .gym-fold{padding:14px 16px;margin:0 0 12px;border:1px solid #dfeae4;border-radius:16px;background:#fff}
+.fit .gym-fold>summary{font-size:1rem;font-weight:650;color:#153e34;cursor:pointer}
+.fit .gym-fold[open]>summary{margin-bottom:14px}
+.gym-timer{text-align:center;background:#e6f4ea;padding:24px 12px;border-radius:18px;margin:16px 0}
+.gym-timer h2{margin:12px 0 0}
+.gym-clock{font:700 3.8rem/1.5 system-ui;color:#075b44;font-variant-numeric:tabular-nums}
+.gym-timer p{margin:14px 0 0}
