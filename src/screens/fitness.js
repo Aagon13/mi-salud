@@ -53,6 +53,7 @@ function today(s,p,w){
  <section class="card fit-hero"><div class="fit-over">${recent?'PRÓXIMA SESIÓN':'SIGUIENTE EN EL GIMNASIO'} · ${gym(id).toUpperCase()}</div>
  <h2>${names[id]}</h2><p>${rows.length} ejercicios · ${total({rows})} series · RIR ${p.rir}</p>
  <div class="fit-ribbon">${['A','B','C'].map(k=>btn('preview',k+' · '+total({rows:build(s,k)})+' series',k,k===id?'on':'')).join('')}</div>
+ ${last&&timing(last)?'<p>Última sesión · '+gym(last.routineId)+'<br>'+timing(last)+'</p>':''}
  ${recent?'<p class="minor">Ya entrenaste '+(last.date===localDate()?'hoy':'ayer')+'. Deja un día sin pesas entre sesiones. Puedes hacer movilidad.</p>':''}
  ${main('start',icon('dumbbell',20)+' Empezar '+(id==='CASA'?'en casa':'rutina '+id),id)}
  ${btn('preview','Ver ejercicios o cambiar rutina',id,'fit-link')}</section>
@@ -71,7 +72,20 @@ function rest(a){
  const secs=Math.max(0,Math.ceil((a.restUntil-Date.now())/1000))
  return a.restUntil?`<div class="fit-rest">${icon('clock')}<b data-rest="${a.restUntil}">${secs?'Descanso · '+clock(secs):'Descanso completo'}</b>${btn('skip','Cerrar','','text-link')}</div>`:''
 }
+const validTime=t=>Number.isSafeInteger(t)&&t>0&&t<=8640000000000000
+const hour=t=>new Date(t).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'})
+export function elapsed(start,end){
+ if(!validTime(start)||!validTime(end)||end<start)return ''
+ const sec=Math.floor((end-start)/1000)
+ return (sec>=3600?Math.floor(sec/3600)+' h ':'')+Math.floor(sec/60)%60+' min '+String(sec%60).padStart(2,'0')+' s'
+}
+function timing(w){
+ const duration=elapsed(w.started,w.ended)
+ return duration?'<b>'+duration+'</b> · '+hour(w.started)+' – '+hour(w.ended):''
+}
 export function tick(){
+ const timer=document.querySelector('[data-elapsed]')
+ if(timer)timer.textContent=elapsed(+timer.dataset.elapsed,Date.now())||'—'
  const el=document.querySelector('[data-rest]')
  if(el){const n=Math.ceil((+el.dataset.rest-Date.now())/1000);el.textContent=n>0?'Descanso · '+clock(n):'Descanso completo'}
 }
@@ -84,6 +98,7 @@ function live(s,a){
  const key=a.routineId+a.index
  return `<div class="fit-grid"><div>
  <section class="card fit-live">${line('<b>'+gym(a.routineId)+' · '+shortDate(a.date)+'</b>',done(a)+' / '+total(a)+' series')}${progressBar(done(a),total(a))}
+ ${validTime(a.started)?line('Desde las '+hour(a.started),'<b style="font-variant-numeric:tabular-nums" data-elapsed="'+a.started+'">'+(elapsed(a.started,Date.now())||'—')+'</b>'):''}
  ${all?'<h2>Series completadas</h2><p>Guarda la sesión para actualizar tu progreso.</p>'+main('finish','Finalizar sesión'):rest(a)}
  ${line('<h2>'+title(e)+'</h2>',btn('variant',icon('settings',19),key,'icon-btn outline','aria-label="Máquina y ajustes"'))}
  <p class="minor">${e.n} × ${rep(e)} · ${timed(e)?'Postura estable':'Objetivo RIR '+a.rir} · ${clock(e.rest)} de descanso</p>
@@ -133,7 +148,7 @@ function stats(s){
  hist.slice(0,8).map(t=>line(shortDate(t.date),'<small>'+summary(t.row)+'</small>')).join('')
  }
  return `<div class="fit-grid"><div>${section('Marcas de fuerza',liftView)}
- ${section('Historial de fuerza',past.length?past.map(w=>'<details><summary>'+shortDate(w.date)+' · '+h(gym(w.routineId))+(w.plan===2?' · '+done(w)+' series':' · registro anterior')+'</summary>'+(w.plan===2?w.rows.filter(r=>r.sets.length).map(r=>'<p><b>'+title(r)+'</b><small>'+summary(r)+'</small></p>').join(''):'<small>Sesión guardada sin desglose de series.</small>')+'</details>').join(''):'<p>Tus sesiones aparecerán aquí.</p>')}</div>
+ ${section('Historial de fuerza',past.length?past.map(w=>'<details><summary>'+shortDate(w.date)+' · '+h(gym(w.routineId))+(w.plan===2?' · '+done(w)+' series'+(timing(w)?'<br>'+timing(w):''):' · registro anterior')+'</summary>'+(w.plan===2?w.rows.filter(r=>r.sets.length).map(r=>'<p><b>'+title(r)+'</b><small>'+summary(r)+'</small></p>').join(''):'<small>Sesión guardada sin desglose de series.</small>')+'</details>').join(''):'<p>Tus sesiones aparecerán aquí.</p>')}</div>
  <div>${section('Resistencia',btn('cardio','Registrar cardio','','btn btn-wide')+'<p class="minor">Para comparar, repite 20 minutos con el mismo recorrido, modalidad y esfuerzo.</p>'+
  (duration.length?'<h3>Distancia en 20 minutos</h3>'+duration.slice(0,6).map(t=>line(shortDate(t.date)+' · '+h(t.mode),pretty(t.km)+' km · '+t.effort+'/10')).join(''):'')+
  f.cardio.slice(-8).reverse().map((t,i)=>line(h(t.mode)+' · '+t.minutes+' min<small>'+shortDate(t.date)+' · '+t.effort+'/10'+(t.km?' · '+pretty(t.km)+' km':'')+'</small>',btn('cardio','Editar',f.cardio.length-i-1,'text-link'))).join(''))}
@@ -211,7 +226,7 @@ export async function trainingAction(action,el,s,api){
  case 'discard':if(confirm('¿Descartar esta sesión y sus series? Se conservará el historial anterior.')){f.active=null;return commit('Sesión descartada')}return
  case 'finish':
  if(done(a)<total(a))return modal('Quedan series pendientes','<p>Se guardarán las '+done(a)+' series realizadas.</p>'+main('close','Guardar y mantener el turno','stay')+(a.routineId==='CASA'?'':btn('close','Guardar y pasar a la siguiente','next','btn btn-wide')))
- case 'close':finish(s,id!=='stay');closeModal();resetTraining();window.scrollTo(0,0);return commit('Sesión guardada en Progreso')
+ case 'close':finish(s,id!=='stay');const duration=elapsed(a.started,s.workouts.at(-1).ended);closeModal();resetTraining();window.scrollTo(0,0);return commit('Sesión guardada'+(duration?' · '+duration:' en Progreso'))
  case 'move':{
  const moved=s.completions[today]?.includes('movilidad')
  return modal('Movilidad en casa',movement.map(([l,t],i)=>'<div class="mobility-row"><span>'+(i+1)+'</span><div><b>'+l+'</b><small>'+t+'</small></div></div>').join('')+main('moved',moved?'Desmarcar movilidad de hoy':'Completar movilidad de hoy'),'15 minutos · Después de caminar o por separado. Sin dolor ni rebotes.')

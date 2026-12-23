@@ -84,3 +84,25 @@ assert.equal(isValidBackup(next),true)
  assert.equal(done(resumed),total(a))
  assert.ok(!resumed.rows.some(r=>r.deferred))
 }
+
+{
+ const {elapsed,trainingAction,resetTraining}=await import('../dist/assets/screens/fitness.js')
+ const t=Date.now()
+ assert.equal(elapsed(t,t+3605000),'1 h 0 min 05 s')
+ assert.equal(elapsed(t,t-1),'')
+ assert.equal(elapsed(t,undefined),'')
+ assert.equal(elapsed(t,t),'0 min 00 s')
+ const state=upgrade(initialData())
+ resetTraining()
+ state.fit=empty()
+ const a=state.fit.active=start(state,'A')
+ a.started=t-2523000
+ assert.match(training(state),/data-elapsed/)
+ record(a,{kg:20,reps:8,rir:3})
+ finish(state,true)
+ state.workouts.at(-1).ended=t
+ assert.match(training(state),/42 min 03 s/)
+ await trainingAction('tab',{dataset:{id:'stats'}},state,{render(){}})
+ assert.match(training(state),/42 min 03 s/)
+ resetTraining()
+}
