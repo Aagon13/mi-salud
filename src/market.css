@@ -503,3 +503,95 @@ body[data-area=gym] .dock .nav-item.active{color:#dbff88}
  body[data-area=food] .dock{background:#f2faf6}
  body[data-area=gym] .dock{background:#20252d}
 }
+/* Alimentación */
+body[data-area=food] #main-content{max-width:900px;--leaf:#075d45;--glaze:linear-gradient(125deg,#fffffff5,#ffffffba);--edge:1px solid #ffffffeb;--soft-shadow:inset 0 1px #fff,0 5px 16px -10px #0e493829}
+body[data-area=food] .hub-header{margin-bottom:14px}
+body[data-area=food] .topline{margin:0 0 14px}
+body[data-area=food] .topline h1{font-size:clamp(1.43rem,6.65vw,2rem);line-height:1.04}
+body[data-area=food] .topline .btn{width:auto;padding:0 14px;font-size:.88rem;min-height:42px;gap:6px;border-radius:22px;background:linear-gradient(150deg,#138260,#00553f)}
+body[data-area=food] .topline .btn span{display:inline}
+body[data-area=food] .topline .btn svg{width:18px;height:18px}
+body[data-area=food] .topline .outline{border-radius:50%;background:#ffffffad;border-color:white;width:42px;height:42px}
+body[data-area=food] :is(.block,.dish,.meal,.week-card,.lunchbox){background:var(--glaze);border:var(--edge);border-radius:21px;box-shadow:var(--soft-shadow)}
+body[data-area=food] .barline{gap:10px;margin:12px 0}
+body[data-area=food] .barline>.tools{width:100%;gap:8px;order:-1}
+body[data-area=food] .finder{width:100%;flex:auto;font-size:1rem;height:46px;background:#ffffffc9;border-radius:18px;padding:0 14px;gap:9px}
+body[data-area=food] .finder:focus-within{outline:2px solid #157054}
+body[data-area=food] .storepick select{width:clamp(110px,32vw,200px);height:46px;border:var(--edge);border-radius:18px;background-color:#ffffffc9}
+body[data-area=food] .seg{width:100%;padding:4px;gap:2px;box-shadow:inset 0 0 0 1px #ffffff90;border-radius:22px}
+body[data-area=food] .seg button{flex:1 0 auto;padding:7px 4px;min-height:36px;font-weight:600;letter-spacing:-.02em;color:#435e53;border-radius:19px;font-size:clamp(.77rem,3.55vw,.92rem)}
+body[data-area=food] .seg button[aria-pressed=true]{color:white;background:var(--leaf);box-shadow:0 2px 6px #07432b24}
+body[data-area=food] .seg em{padding:0 2px;background:none;color:inherit;margin:0}
+body[data-area=food] .ghead{padding:10px 14px;gap:9px;text-align:left}
+body[data-area=food] .ghead .count{background:#e8f3ec;color:#426956}
+body[data-area=food] .line{margin:0 13px;gap:8px;border-color:#153e2e10;min-height:64px}
+body[data-area=food] .line .itemname{gap:9px;min-height:44px}
+body[data-area=food] .line .icon-btn{width:36px;min-height:40px}
+body[data-area=food] .stock-row .icon-btn,.dish .icon-btn,.meal-list .icon-btn{width:42px;height:42px;flex-shrink:0;border-radius:50%;background:#edf4ef;color:#304f44}
+body[data-area=food] .stock-row [data-action=repeat],.dish .icon-btn,.meal-list .icon-btn.meal-done{background:#d9f4e4;color:#035b40}
+body[data-area=food] :is(.stock-row,.dish,.meal-list) .icon-btn:active{background:var(--leaf);color:white;transform:scale(.94)}
+.lunchbox{margin-bottom:12px}
+.lunchbox summary{display:flex;align-items:center;font-weight:650;gap:8px;padding:14px;cursor:pointer}
+body[data-area=food] .banner{padding:10px 17px 14px;background:linear-gradient(120deg,#fafff9cf,#b7ebcb);box-shadow:var(--soft-shadow)}
+body[data-area=food] .banner img{width:37%;max-width:185px;right:0;height:100%;bottom:0;object-fit:cover;object-position:72% center;mask-image:linear-gradient(to right,transparent,#000 22%)}
+body[data-area=food] .hero-copy{width:65%}
+body[data-area=food] .bigmoney{font-size:clamp(1.45rem,6vw,1.9rem);white-space:normal;margin:0 0 7px}
+body[data-area=food] .bigmoney small{font-size:.87rem}
+body[data-area=food] .btitle .icon-btn{height:34px;width:36px}
+body[data-area=food] .bfoot{margin-top:7px;font-size:.79rem}
+body[data-area=food] .loadcart{margin:4px 0 -7px}
+#main-content .loadcart .range{margin:0;gap:4px;white-space:normal}
+body[data-area=food] .loadcart button{font-size:.82rem;min-height:40px}
+body[data-area=food] .tick{border-radius:50%;width:24px;height:24px}
+body[data-area=food] .pricetag{font-size:.86rem;min-height:42px;flex-shrink:0;font-weight:600}
+body[data-area=food] .week-card{padding:4px 10px 9px;margin-bottom:12px;background:linear-gradient(125deg,#ffffffda,#ffffff70)}
+body[data-area=food] .weekline{margin:0 0 4px;gap:5px}
+body[data-area=food] .weekline .icon-btn{background:none;border:none}
+.week-card .weekline .btn{border-radius:22px;background:#d9f3e5;color:var(--leaf);min-height:36px;padding:5px 16px;border:none}
+body[data-area=food] .days{margin-bottom:8px;gap:2px}
+body[data-area=food] .days button{background:none;border:none;padding:6px 0;box-shadow:none;font-size:.8rem;color:#486256}
+body[data-area=food] .days button.active{color:#fff;background:var(--leaf);box-shadow:0 4px 8px #075d4524}
+body[data-area=food] .days button[aria-current=date]:not(.active) b{color:#006342;text-decoration:underline;text-underline-offset:3px}
+body[data-area=food] .week-card .nutri{box-shadow:none;background:#d7efe3a6;border:none;display:flex;justify-content:center;align-items:center;padding:8px 0;font-size:.79rem;gap:0;line-height:1.3}
+.week-card .nutri>div{flex:1}
+.week-card .nutri>div+div{border-left:1px solid #16654926}
+.week-card .nutri b{font-size:1.1rem}
+.meal-list,.dish-list{display:grid;gap:9px}
+body[data-area=food] .meal-list .meal{margin:0;padding:13px 14px;gap:7px}
+.meal-list .meal .tools{flex-direction:row;gap:5px}
+.meal-list .meal small{display:flex;align-items:center;gap:7px;line-height:1.25;font-size:.8rem}
+.meal-list i{width:8px;height:8px;background:#ffb034;border-radius:50%}
+.meal:nth-child(2) i{background:#ed876d}.meal:nth-child(3) i{background:#279e79}.meal:nth-child(4) i{background:#6396ce}.meal:nth-child(5) i{background:#967acb}
+.meal-list .meal .recipe-title{line-height:1.26;letter-spacing:-.02em;margin-top:3px}
+.meal-list .meal .minor{font-size:.78rem;margin:4px 0 0}
+.meal-list .meal.optional .recipe-title{color:#58685f;font-size:.91rem}
+.meal-list .meal-toggle{padding:10px 7px;margin:-10px 0;text-decoration:underline;text-underline-offset:3px}
+.meal-list .taken .tools{color:var(--leaf)}
+.meal-foot{margin:14px 0;flex-wrap:wrap}
+.meal-foot .btn{font-size:.85rem;flex:auto;padding-inline:9px}
+.dish:not([hidden]){display:flex;align-items:center;gap:10px;padding:10px 12px 10px 10px}
+.dish-open{flex:1;text-align:left;display:flex;align-items:center;gap:12px;line-height:1.27}
+.dish-open b{display:block;letter-spacing:-.022em}
+.dish-open small{font-size:.79rem;margin-top:5px}
+.dish-art{width:58px;height:58px;border-radius:16px;flex:none;display:grid;place-items:center;object-fit:cover;font-size:1.82rem}
+.dish-art.mint{background:#d9f5df}.dish-art.sun{background:#fff0d2}.dish-art.rose{background:#ffe5de}.dish-art.sky{background:#e0efff}
+#dish-empty[hidden],.dish[hidden]{display:none}
+@media(min-width:740px){.dish-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:365px){
+ body[data-area=food] .topline .btn{padding-inline:10px;font-size:.8rem}
+ body[data-area=food] .topline h1{font-size:1.26rem}
+ body[data-area=food] .line,.meal-list .meal .tools{gap:4px}
+ body[data-area=food] .line{margin-inline:9px}
+ .meal-list .meal .tools{flex-direction:column}
+ .dish-art{width:44px;height:48px}
+ body[data-area=food] .banner img{width:32%}
+ body[data-area=food] .seg button{font-size:.75rem}
+}
+
+body[data-area=food] .modal-card .field{color:#254c40}
+body[data-area=food] .modal-card .recipe-stock-missing{background:#fff1dd;color:#7a4409;border-color:#ffe0b4}
+body[data-area=food] .modal-card .recipe-stock-check{background:#e5f1ff;color:#25496a;border-color:#cadff5}
+body[data-area=food] .modal-card .recipe-stock-ready{border-color:#c8eedb}
+.modal-card .market-group{border-radius:14px;padding:0 12px;border:1px solid #dbe8e0}
+.market-group summary{padding:12px 0;color:#305849;font-size:.91rem;font-weight:600;cursor:pointer}
+.market-group small{margin:5px 0 12px}

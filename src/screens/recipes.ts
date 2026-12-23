@@ -1,4 +1,4 @@
-import { escapeHTML, pretty } from '../lib/helpers.js';
+import { escapeHTML, pretty, normalizeName } from '../lib/helpers.js';
 import { recipePantryStatus } from '../lib/planner.js';
 import { stock } from '../lib/market.js';
 import { macros } from '../data/menu.js';
@@ -13,22 +13,16 @@ function recipeType(recipe: Recipe): string {
   return recipe.habitual === true ? pill('Habitual', 'green') : pill('Puntual');
 }
 
-function pantryNotice(recipe: Recipe, pantry: PantryItem[], compact = false): string {
-  if (recipe.habitual !== true) return '';
+function pantryNotice(recipe: Recipe, pantry: PantryItem[]): string {
+
 
   const { missing, check } = recipePantryStatus(recipe, pantry);
   if (!missing.length && !check.length) {
     return `<div class="recipe-stock-notice recipe-stock-ready">${icon('check', 16)}<span>Ingredientes disponibles</span></div>`;
   }
 
-  const ingredientList = (names: string[]) => {
-    const visible = compact ? names.slice(0, 3) : names;
-    const remaining = names.length - visible.length;
-    return visible.map(escapeHTML).join(', ') + (remaining ? ` y ${remaining} más` : '');
-  };
-  const missingNames = missing.map(item => compact
-    ? item.name
-    : `${item.name} (${pretty(item.quantity)} ${item.unit})`);
+  const ingredientList = (names: string[]) => names.map(escapeHTML).join(', ');
+  const missingNames = missing.map(item => `${item.name} (${pretty(item.quantity)} ${item.unit})`);
 
   return `
     ${missing.length ? `<div class="recipe-stock-notice recipe-stock-missing">
@@ -39,16 +33,53 @@ function pantryNotice(recipe: Recipe, pantry: PantryItem[], compact = false): st
     </div>` : ''}`;
 }
 
+function recipeArt(r:Recipe):string {
+ const photo=safePhoto(r.photo);
+ if(photo)return `<img class="dish-art" loading="lazy" src="${photo}" alt="">`;
+ const title=normalizeName(r.name);
+ const plates:[RegExp,string,string][]=[
+  [/batido|leche|kefir|yogur/,'🥛','sky'],[/tostad|bocadillo|pan /,'🥪','sun'],
+  [/salmon|merluza|atun|pescado|sardina/,'🐟','sky'],[/tortilla|huevo/,'🍳','sun'],
+  [/pasta|macarron|espagueti/,'🍝','rose'],[/pollo|pavo|alitas/,'🍗','sun'],
+  [/arroz/,'🍚','sky'],[/avena|cereal|crema/,'🥣','rose'],[/ensalada/,'🥗','mint'],
+  [/fruta|platano|manzana/,'🍎','rose'],[/lenteja|garbanzo|sopa/,'🍲','sun']
+ ];
+ const [,symbol,tone]=plates.find(([test])=>test.test(title))??[null,'🍽️','mint'];
+ return `<span class="dish-art ${tone}" aria-hidden="true">${symbol}</span>`;
+}
+
+export function filterRecipes(root:HTMLElement,choice?:string){
+ const input=root.querySelector<HTMLInputElement>('#dish-search');
+ if(!input)return;
+ const chips=root.querySelectorAll<HTMLButtonElement>('[data-action="dish-filter"]');
+ const mode=choice??root.querySelector<HTMLElement>('[data-action="dish-filter"][aria-pressed="true"]')?.dataset.id??'all';
+ chips.forEach(chip=>chip.setAttribute('aria-pressed',String(chip.dataset.id===mode)));
+ const words=normalizeName(input.value).split(' ');
+ let count=0;
+ root.querySelectorAll<HTMLElement>('[data-dish]').forEach(card=>{
+   card.hidden=!(mode==='all'||card.dataset[mode]==='true')||!words.every(word=>card.dataset.dish?.includes(word));
+   if(!card.hidden)count++;
+ });
+ const empty=root.querySelector<HTMLElement>('#dish-empty');
+ if(empty)empty.hidden=count!==0;
+}
+
 export function recipes(s:AppData):string {
- return `<section class="page-intro"><h1>Mis recetas</h1></section>
- <div class="toolbar"><button class="btn btn-primary" data-action="new-recipe">${icon('plus',17)} Guardar receta</button><button class="btn btn-secondary" data-action="go" data-tab="planner">${icon('calendar',17)} Planificar</button></div>
- <div class="recipe-grid">${s.recipes.map(r=>`<article class="recipe-card">
-   ${safePhoto(r.photo)?`<img class="recipe-photo" src="${safePhoto(r.photo)}" alt="Foto de ${escapeHTML(r.name)}">`:''}
-   <div class="recipe-body"><div class="recipe-meta"><div class="recipe-eyebrow">${r.isExample?'EJEMPLO EDITABLE · ':''}${r.servings} ${r.servings===1?'ración':'raciones'}</div>${recipeType(r)}</div><h3>${escapeHTML(r.name)}</h3>
-   <p>${r.ingredients.slice(0,3).map(i=>escapeHTML(i.name)).join(' · ')}${r.ingredients.length>3?'…':''}</p>
-   ${pantryNotice(r, stock(s), true)}
-   <div class="recipe-actions"><button class="btn btn-compact btn-primary" data-action="view-recipe" data-id="${escapeHTML(r.id)}">Ver receta</button><button class="btn btn-compact" data-action="cook-recipe" data-id="${escapeHTML(r.id)}">${icon('chef',15)} Cocinar</button></div></div></article>`).join('')}</div>
-`;
+ const pantry=stock(s);
+ return `<div class="topline"><h1>Recetas</h1><div class="tools"><button class="btn btn-primary" data-action="new-recipe">${icon('plus',17)} Nueva</button><button class="icon-btn outline" data-action="go" data-tab="planner" aria-label="Planificar menú">${icon('calendar',19)}</button></div></div>
+ <div class="barline"><label class="finder">${icon('search',19)}<input type="search" aria-label="Buscar receta o ingrediente" id="dish-search" placeholder="Receta o ingrediente"></label>
+ <div class="seg">${[['all','Todas'],['usual','Habituales'],['ready','Puedo cocinar']].map(([key,title])=>`<button data-action="dish-filter" data-id="${key}" aria-pressed="${key==='all'}">${title}</button>`).join('')}</div></div>
+ <div class="dish-list">${s.recipes.map(r=>{
+   const {missing,check}=recipePantryStatus(r,pantry);
+   const ready=r.ingredients.length>0&&!missing.length&&!check.length;
+   const terms=normalizeName([r.name,...r.ingredients.map(i=>i.name)].join(' '));
+   const id=escapeHTML(r.id);
+   const status=ready?'Todo listo':missing.length?(missing.length===1?'Falta 1 ingrediente':'Faltan '+missing.length+' ingredientes'):'Revisar cantidades';
+   return `<article class="dish" data-dish="${escapeHTML(terms)}" data-usual="${!!r.habitual}" data-ready="${ready}">
+    <button class="dish-open" data-action="view-recipe" data-id="${id}">${recipeArt(r)}<span><b>${escapeHTML(r.name)}</b><small>${r.servings} ${r.servings===1?'ración':'raciones'} · <span class="${ready?'green':''}">${status}</span></small></span></button>
+    <button class="icon-btn" data-action="cook-recipe" data-id="${id}" aria-label="Cocinar ${escapeHTML(r.name)}">${icon('chef',21)}</button></article>`;
+ }).join('')}</div>
+ <div id="dish-empty" class="card blank" role="status" ${s.recipes.length?'hidden':''}>${icon('chef',26)}<h3>Sin recetas para esta selección</h3><button data-action="dish-reset" class="btn">Ver todas</button></div>`;
 }
 export function recipeDetail(s:AppData,id:string):string {
  const r=s.recipes.find(x=>x.id===id); if(!r) return '<p>Receta no encontrada.</p>';

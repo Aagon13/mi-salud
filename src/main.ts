@@ -3,10 +3,10 @@ import { dashboard, evolution } from './screens/dashboard.js';
 import { pantry } from './screens/pantry.js';
 import { expenses } from './screens/expenses.js';
 import { shopComparison } from './ui/shopComparison.js';
-import {kitchen, shoppingPeriod, kitchenAction, handleMarket, restoreQuery} from './screens/kitchen.js';
+import {kitchen, kitchenAction, handleMarket, restoreQuery} from './screens/kitchen.js';
 import {upgrade} from './data/menu.js';
 import {cook, stock, list as marketList, syncPurchases} from './lib/market.js';
-import { recipes, recipeDetail } from './screens/recipes.js';
+import { recipes, recipeDetail, filterRecipes } from './screens/recipes.js';
 import {installUpdates} from './lib/updates.js';
 import {training,trainingAction,trainingSubmit,tick,variantChange,resetTraining,selectTrend} from './screens/training.js';
 import { health } from './screens/health.js';
@@ -85,7 +85,7 @@ function render(resetScroll=false):void {
  const today=new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long'}).format(new Date())
  const heading=mode==='home'?`<div><h1 class="wordmark">${logo}</h1><p class="hub-date">${today}</p></div>`:`<button class="hub-back" type="button" aria-label="Volver" data-action="hub-back">${icon('left',21)}</button><strong>${title}</strong>`
  const body=kitchen(state,current,{render,showModal,modalHeading,closeModal,go,toast,commit,markDone},resetScroll)??(current==='assistant'?pantry(state,voiceOpen):current==='expenses'?expenses(state):current==='home'?dashboard(state):current==='recipes'?recipes(state):current==='training'?training(state):health(state))
- root.innerHTML=`<main id="main-content"><header class="hub-header">${heading}<div class="spacer"></div>${mode==='food'?'<button class="hub-back" type="button" aria-label="Comparar precios" data-action="go" data-tab="prices">'+icon('tag',19)+'</button>':''}<button type="button" class="hub-back" aria-label="Ajustes y copias" data-action="more">${icon('settings',21)}</button></header>${current==='shop'?shoppingPeriod(state):''}${body}</main>${foodNav}`
+ root.innerHTML=`<main id="main-content"><header class="hub-header">${heading}<div class="spacer"></div>${mode==='food'?'<button class="hub-back" type="button" aria-label="Comparar precios" data-action="go" data-tab="prices">'+icon('tag',19)+'</button>':''}<button type="button" class="hub-back" aria-label="Ajustes y copias" data-action="more">${icon('settings',21)}</button></header>${body}</main>${foodNav}`
  const selected=root.querySelector<HTMLElement>('.dock .active')
  if(selected&&previousTab!==undefined&&previousTab!==selected.offsetLeft){
    selected.style.setProperty('--shift',(previousTab-selected.offsetLeft)+'px')
@@ -454,7 +454,7 @@ function openRecipe(id?:string):void{
   showModal(`${modalHeading(recipe?'Editar receta':'Guardar receta','Introduce un ingrediente por línea, separando nombre, cantidad y unidad con |.')}
     <form id="form-recipe" class="form-grid"><input type="hidden" name="id" value="${esc(recipe?.id??'')}">
     ${field('Nombre de la receta',`<input name="name" value="${esc(recipe?.name??'')}" placeholder="Ej. Batido de plátano" maxlength="100" required>`)}
-    ${field('Tipo de receta',`<select name="frequency"><option value="occasional">Puntual</option><option value="habitual"${recipe?.habitual === true ? ' selected' : ''}>Habitual</option></select><small>Las habituales muestran los ingredientes que faltan en Recetas.</small>`)}
+    ${field('Tipo de receta',`<select name="frequency"><option value="occasional">Puntual</option><option value="habitual"${recipe?.habitual === true ? ' selected' : ''}>Habitual</option></select><small>Filtra por Habituales para encontrarlas antes.</small>`)}
     ${field('Raciones de la receta',numberField('servings',recipe?.servings??2,'1'))}
     ${field('Ingredientes (nombre | cantidad | unidad)',`<textarea name="ingredients" rows="6" required placeholder="Pollo | 300 | g&#10;Arroz | 140 | g&#10;Huevos | 2 | ud">${esc(recipe?ingredientLines(recipe.ingredients):'')}</textarea>`)}
     ${field('Cómo lo preparas',`<textarea name="method" rows="4" placeholder="Pasos rápidos...">${esc(recipe?.method??'')}</textarea>`)}
@@ -509,13 +509,19 @@ async function act(action:string,el:HTMLElement):Promise<void>{
     case 'evolution':case 'merit':{
       const data=evolution(state,id);showModal(modalHeading(data.title)+data.body);break;
     }
+    case 'dish-filter':filterRecipes(root,id);break;
+    case 'dish-reset':{
+      const input=root.querySelector<HTMLInputElement>('#dish-search');
+      if(input)input.value='';
+      filterRecipes(root,'all');break;
+    }
     case 'missions':{
       closeModal();const details=root.querySelector<HTMLDetailsElement>('#missions');
       if(details){details.open=true;details.scrollIntoView({block:'start'});}break;
     }
     case 'more':{
       const link=(key:Tab,label:string,symbol:string)=>'<button class="rowbtn" data-action="go" data-tab="'+key+'">'+icon(symbol)+' '+label+'</button>'
-      showModal(modalHeading('Ajustes','Mi Salud · v1.3.1')+
+      showModal(modalHeading('Ajustes','Mi Salud · v1.3.2')+
         link('health','Peso, sueño y perfil','heart')+
         '<button class="rowbtn" data-action="export">'+icon('save')+' Exportar copia completa</button>'+
         '<button type="button" class="rowbtn" data-action="check-update">'+icon('download')+' Buscar actualizaciones</button>'+
@@ -793,6 +799,7 @@ document.addEventListener('click',event=>{
 });
 document.addEventListener('input',event=>{
  const el=event.target as HTMLInputElement;
+ if(el.id==='dish-search')filterRecipes(root);
  if(el.id==='query'||el.id==='shopfilter')restoreQuery(el);
 });
 document.addEventListener('change',event=>{

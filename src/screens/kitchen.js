@@ -26,7 +26,7 @@ const show=(title,html,desc='')=>api.showModal(api.modalHeading(title,desc)+html
 const form=(a,html,cta,id='',foot='')=>`<form id="market-form" data-mode="${a}" data-id="${e(id)}" class="form-grid">${html}<button class="btn btn-primary btn-wide">${cta}</button>${foot}</form>`
 const search=(placeholder='Buscar producto…')=>`<label class="finder">${I('search',19)}<input type="search" aria-label="Buscar" id="query" value="${e(q)}" placeholder="${placeholder}"></label>`
 const match=(...v)=>norm(v.join(' ')).includes(norm(q))
-const tabs=choices=>`<div class="seg">${choices.map((v,i)=>btn('filter',v,filter===i?'on':'',i)).join('')}</div>`
+const tabs=choices=>`<div class="seg">${choices.map((v,i)=>btn('filter',v,filter===i?'on':'',i,'aria-pressed="'+(filter===i)+'"')).join('')}</div>`
 const tags=['leaf','food','fridge','chef','basket','list']
 function sections(rows,row,emptyMsg){
  if(!rows.length)return empty(emptyMsg,'',q||filter||store?btn('clear','Quitar filtros'):'')
@@ -36,9 +36,9 @@ function sections(rows,row,emptyMsg){
  }).join('')
 }
 function summary(){
- let rows=list(s), m=s.market,paid=spend(s,currentWeek()), quotes=rows.map(g=>quote(s,g)),n=rows.filter(g=>g.checked).length, budget=m.budget,total=sum(quotes)+sum(paid),diff=budget-total
+ let rows=list(s), m=s.market,paid=spend(s,currentWeek()), quotes=rows.map(g=>quote(s,g)),budget=m.budget,total=sum(quotes)+sum(paid),diff=budget-total
  const missing=[...paid,...quotes].filter(x=>x.price==null).length
- return `<section class="banner"><div class="hero-copy"><div class="btitle">${I('wallet',19)} Presupuesto semanal ${ib('budget','edit','Editar presupuesto')}</div><div class="bigmoney">${eur(total)} <small>de ${eur(budget)}</small></div><div class="budgetbar"><b style="width:${Math.min(100,total*100/budget)}%;background:${diff<0?'#b65133':''}"></b></div><div class="bfoot">Estimación · ${diff<0?eur(-diff)+' por encima':eur(diff)+' disponibles'}${missing?' · '+missing+' sin precio':''}</div></div><img src="./assets/bag.svg" alt=""></section>`
+ return `<section class="banner"><div class="hero-copy"><div class="btitle">${I('wallet',19)} Esta semana ${ib('budget','edit','Editar presupuesto')}</div><div class="bigmoney">${eur(total)} <small>de ${eur(budget)}</small></div><div class="budgetbar"><b style="width:${budget>0?Math.min(100,total*100/budget):total?100:0}%;background:${diff<0?'#b65133':''}"></b></div><div class="bfoot">Estimación · ${diff<0?eur(-diff)+' por encima':eur(diff)+' disponibles'}${missing?' · '+missing+' sin precio':''}</div></div><img src="./assets/bag.svg" alt=""></section>`
 }
 function item(g){
  let v=quote(s,g)
@@ -54,18 +54,27 @@ export function shoppingPeriod(s){
 function shopping(){
  let a=list(s), c=a.filter(g=>g.checked),m=s.market, shops=[...new Set(a.map(g=>quote(s,g).store).filter(Boolean))]
  let visible=a.filter(g=>(filter===0||!!g.checked===(filter===2))&&match(g.name,group(g),quote(s,g).store,cats[cat(g)])&&(!store||(quote(s,g).store||'-')===store))
- return h('Lista de la compra',addBtn('new-g')+ib('actions','more','Opciones de compra','','outline'))+summary()+'<div class="loadcart">'+btn('load-cart',I('upload',16)+' Cargar compra','text-link')+btn('home-check',I('check',16)+' Repasar básicos','text-link')+'</div>'+(m.config&&addDays(m.config.start,m.config.days)<=today()?'<div class="tip">La lista es de una semana anterior. '+btn('renew','Preparar esta semana','text-link')+'</div>':'')+
- `<div class="barline">${tabs(['Todos <em>'+a.length+'</em>','Pendientes <em>'+(a.length-c.length)+'</em>','En el carrito <em>'+c.length+'</em>'])}
- <div class="tools">${search('Buscar…')}<label class="storepick">${I('store',18)}<select id="shopfilter" aria-label="Filtrar por tienda">${opt('','Todas las tiendas',store)}${shops.map(v=>opt(v,v,store)).join('')}${opt('-','Sin tienda',store)}</select></label></div></div>
+ return h('Compra',addBtn('new-g','Añadir')+ib('actions','more','Opciones de compra','','outline'))+summary()+'<div class="loadcart">'+shoppingPeriod(s)+btn('load-cart',I('upload',16)+' Cargar compra','text-link')+'</div>'+(m.config&&addDays(m.config.start,m.config.days)<=today()?'<div class="tip">La lista es de una semana anterior. '+btn('renew','Preparar esta semana','text-link')+'</div>':'')+
+ `<div class="barline">${tabs(['Todos <em>'+a.length+'</em>','Pendientes <em>'+(a.length-c.length)+'</em>','Carrito <em>'+c.length+'</em>'])}
+ <div class="tools">${search('Buscar producto')}<label class="storepick">${I('store',18)}<select id="shopfilter" aria-label="Filtrar por tienda">${opt('','Tiendas',store)}${shops.map(v=>opt(v,v,store)).join('')}${opt('-','Sin tienda',store)}</select></label></div></div>
  ${c.length?`<div class="checkout"><span>${c.length} en el carrito · ≈ ${eur(sum(c.map(g=>quote(s,g))))}</span>${btn('review',I('check',18)+' Finalizar compra','btn btn-primary')}</div>`:''}
  ${a.length?sections(visible,item,'No hay productos con ese filtro'):empty('Tu lista está vacía','Añade productos o calcula lo que falta para el menú.',btn('generate','Crear desde el menú','btn btn-primary'))}
  <details class="note-toggle"><summary>Cómo se calcula</summary><div>${m.config?'Menú del '+date(m.config.start)+' al '+date(addDays(m.config.start,m.config.days-1))+'. Se descuenta lo que ya tienes. ':''}≈ indica un precio estimado por cantidad, sin redondear a envases. ${btn('generate','Configurar lista','text-link')}</div></details>`
 }
 function pantry(){
- let a=s.pantry.filter(x=>match(x.name,group(x),x.store)&&(!filter||(filter===1?x.quantity>0||x.stockStatus:filter===2?!x.quantity&&!x.stockStatus:x.expiry&&x.expiry<=addDays(today(),3)&&x.quantity)))
- return h('Mi despensa',addBtn('new-p'))+`<div class="barline">${tabs(['Todo','En casa','Agotado','Caduca pronto'])}${search()}</div>`+
- sections(a,x=>`<div class="line">${btn('edit-p',`<span class="emoji">${emoji(x)}</span><span class="flexname"><b>${e(x.name)}</b><small>${x.quantity?amount(x):x.stockStatus==='available'?'En casa · sin cantidad':x.stockStatus==='low'?'Queda poco':'Agotado'}${x.store?' · '+e(x.store):''}${x.expiry?` · <span class="${x.expiry<=addDays(today(),3)?'red':''}">${usable(x)?'Caduca':'Caducado'} ${date(x.expiry)}</span>`:''}</small></span>`,'itemname',x.id)}${x.quantity?ib('consume','minus','Descontar '+x.name,x.id):''}${ib('repeat','cart','Reponer '+x.name,x.id)}${ib('edit-p','edit','Editar '+x.name,x.id)}</div>`,'Sin productos para mostrar')+
- `<div class="section-heading"><h2>Táperes preparados</h2>${go('recipes','Cocinar')}</div><div class="card">${s.prepared.map(t=>`<div class="line"><div class="flexname"><b>${e(s.recipes.find(r=>r.id===t.recipeId)?.name)}</b><small>${t.servings} raciones · ${e(t.location)} · ${date(t.date)}</small></div>${btn('consume-prepared','Comer 1','btn',t.id)}</div>`).join('')||'Cuando cocines desde una receta aparecerán aquí tus raciones.'}</div><div class="tip">${I('info')} Los productos caducados se excluyen del menú. Pulsa − para consumir o el carrito para reponer.</div>`
+ const soon=addDays(today(),3)
+ const has=x=>x.quantity>0||!!x.stockStatus
+ const due=x=>x.expiry&&x.expiry<=soon&&has(x)
+ const a=s.pantry.filter(x=>match(x.name,group(x),x.store,cats[cat(x)])&&(!filter||(filter===1?has(x):filter===2?!has(x):due(x))))
+ const prepared=s.prepared.filter(t=>t.servings>0)
+ const boxes=prepared.length?`<details class="lunchbox"><summary>${I('fridge',18)} Táperes preparados <span class="count">${prepared.length}</span><span class="spacer"></span>${I('down',18)}</summary>${prepared.map(t=>`<div class="line"><div class="flexname"><b>${e(s.recipes.find(r=>r.id===t.recipeId)?.name)}</b><small>${t.servings} ${t.servings===1?'ración':'raciones'} · ${e(t.location)} · ${date(t.date)}</small></div>${btn('consume-prepared','Comer 1','btn',t.id)}</div>`).join('')}</details>`:''
+ return h('Despensa',addBtn('new-p','Añadir'))+`<div class="barline">${search('Buscar en la despensa')}${tabs(['Todo','En casa','Agotado','Caducidad'])}</div>`+(!q&&!filter?boxes:'')+
+ sections(a,x=>{
+ const left=x.quantity?e(amount(x)):x.stockStatus==='available'?'En casa':x.stockStatus==='low'?'Queda poco':'Agotado'
+ const expiry=x.expiry&&has(x)?` · <span class="${due(x)?'red':''}">${usable(x)?'Caduca':'Caducado'} ${date(x.expiry)}</span>`:''
+ return `<div class="line stock-row">${btn('edit-p',`<span class="emoji" aria-hidden="true">${emoji(x)}</span><span class="flexname"><b>${e(x.name)}</b><small class="${has(x)?'':'red'}">${left}${expiry}${x.store&&!expiry?' · '+e(x.store):''}</small></span>`,'itemname',x.id,'aria-label="Editar '+e(x.name)+' · '+left+'"')}${x.quantity?ib('consume','minus','Descontar '+x.name,x.id):''}${ib('repeat','cart','Reponer '+x.name,x.id)}</div>`
+ },'Sin productos para mostrar')+
+ `<details class="note-toggle"><summary>Cómo usar la despensa</summary><p>Toca un producto para editarlo. Usa − para descontar o el carrito para reponer. Caducidad muestra los caducados y los que vencen en los próximos 3 días.</p>${go('recipes','Ver recetas')}</details>`
 }
 function compare(){
  let m=s.market,ids=[...new Set(m.prices.map(key))].reverse()
@@ -77,19 +86,22 @@ function compare(){
  '<div class="tip">'+I('info')+' Último precio que has registrado por producto y tienda. Se comparan pesos, volúmenes o unidades por separado. En conservas, usa el peso escurrido.</div>'
 }
 function planner(){
- let start=weekStart(day),slots=s.plan.filter(x=>x.date===day)
+ const start=weekStart(day),slots=s.plan.filter(x=>x.date===day)
  let total=[0,0,0],ok=true,active=0
- let rows=kinds.map((kind,i)=>{
- let id=day+':'+kind,p=slots.find(x=>x.id===id),r=s.recipes.find(x=>x.id===p?.recipeId),mac=r&&macros(r)
+ const rows=kinds.map((kind,i)=>{
+ const id=day+':'+kind,p=slots.find(x=>x.id===id),r=s.recipes.find(x=>x.id===p?.recipeId),mac=r&&macros(r)
  if(r&&!p.skip){active++;if(mac)total=total.map((v,j)=>v+mac[j]*p.servings);else ok=false}
- return `<div class="meal ${p?.skip?'optional':''}"><div class="mealtext"><small>${labels[i]}${p?.skip?' · opcional':p?.eaten?' · registrada':''}</small>${r?btn('view-recipe',e(r.name),'recipe-title',r.id):'<b>Sin planificar</b>'}
- <div class="minor">${r?((r.time?r.time+' min · ':'')+p.servings+(p.servings===1?' ración':' raciones')+(mac?' · '+Math.round(mac[0]*p.servings)+' kcal · '+Math.round(mac[1]*p.servings)+' g proteína':'')):''}</div></div><div class="tools">
- ${r&&!p.eaten?(i===1?btn('toggle-slot',p.skip?'Incluir':'Omitir','btn',id):btn('eat','Registrar','btn',id)):''}${ib('change-slot','edit','Cambiar '+labels[i],id)}</div></div>`
+ const note=r&&!p.skip?[r.time&&r.time+' min',p.servings!==1&&p.servings+' raciones',mac&&Math.round(mac[0]*p.servings)+' kcal',mac&&Math.round(mac[1]*p.servings)+' g proteína'].filter(Boolean).join(' · '):''
+ const options=ib('change-slot',r?'edit':'plus','Cambiar '+labels[i],id)
+ const eat=r&&!p.eaten&&!p.skip?ib('eat','check','Registrar '+labels[i],id,'meal-done'):''
+ const toggle=r&&i===1&&!p.eaten?btn('toggle-slot',p.skip?'Incluir':'Omitir','meal-toggle',id):''
+ return `<div class="meal ${p?.skip?'optional':p?.eaten?'taken':''}"><div class="mealtext"><small><i></i>${labels[i]}${p?.skip?' · opcional':p?.eaten?' · registrada':''}${toggle}</small>${r?btn('view-recipe',e(r.name),'recipe-title',r.id):btn('change-slot','Elegir plato','recipe-title',id)}
+ ${note?`<div class="minor">${note}</div>`:''}</div><div class="tools">${options}${p?.eaten?I('check',22):eat}</div></div>`
  }).join('')
  return h('Menú semanal',btn('generate',I('cart',18)+' Crear lista','btn btn-primary','','aria-label="Crear lista"')+ib('guide','info','Guía nutricional','','outline'))+
- `<div class="weekline">${ib('prev','left','Semana anterior')}<b>${date(start)} – ${date(addDays(start,6))}</b>${ib('next','right','Semana siguiente')}<div class="spacer"></div>${btn('today','Hoy','btn')}</div><div class="days">${Array.from({length:7},(_,i)=>{let d=addDays(start,i);return btn('day',shortDate(d).slice(0,3)+'<b>'+Number(d.slice(8))+'</b>',day===d?'active':'',d)}).join('')}</div>
- ${active?`<div class="nutri">${ok?['kcal','g de proteína','g de fibra'].map((l,i)=>'<div><b>'+Math.round(total[i])+'</b> '+l+'</div>').join(''):'Tus recetas personalizadas incluyen alimentos sin datos nutricionales.'}</div><p class="minor">Valores diarios estimados</p>`:btn('fill','Completar semana con el plan base','btn btn-primary')}
- <div class="block">${rows}</div><div class="tools">${btn('fill','Rellenar huecos','btn')}${btn('guide','Cocina por tandas','btn')}</div>`
+ `<section class="week-card"><div class="weekline">${ib('prev','left','Semana anterior')}<b>${date(start)} – ${date(addDays(start,6))}</b>${ib('next','right','Semana siguiente')}<div class="spacer"></div>${btn('today','Hoy','btn')}</div><div class="days">${Array.from({length:7},(_,i)=>{let d=addDays(start,i);return btn('day',shortDate(d).slice(0,3)+'<b>'+Number(d.slice(8))+'</b>',day===d?'active':'',d,'aria-pressed="'+(day===d)+'"'+(d===today()?' aria-current="date"':''))}).join('')}</div>
+ ${active?`<div class="nutri" aria-label="Estimación del menú del día">${ok?['kcal','g proteína','g fibra'].map((l,i)=>'<div><b>'+Math.round(total[i])+'</b> '+l+'</div>').join(''):'Faltan datos para calcular los nutrientes.'}</div>`:btn('fill','Completar semana con el plan base','btn btn-primary')}</section>
+ <div class="meal-list">${rows}</div><div class="tools meal-foot">${btn('fill','Rellenar huecos','btn')}${btn('guide','Cocina por tandas','btn')}</div>`
 }
 export function kitchen(a,t,fn,reset){
  s=a;api=fn
@@ -121,8 +133,9 @@ function product(mode,x={},origin=''){
  <div class="form-pair">${field('Tienda',text('store',x.store,'Ej. Mercadona','list="stores" '+opts)+dl('stores',[...stores(),'Mercadona','Lidl','Aldi','Carrefour','Bonpreu']))}
  ${field('Precio total (€)',num('price',x.price??'',0,opts+' step="0.01" placeholder="0,00"'))}</div>
  <div class="unitprice" id="preview"></div>
+ <details class="market-group" ${price?'open':''}><summary>Comparar marcas</summary>
  ${field('Grupo para comparar y cocinar',text('group',x.group||x.name,'Ej. Yogur natural','list="groups" '+force)+dl('groups',a.map(group)))}
- <small>Usa el mismo grupo para distintas marcas. El precio es el de toda la cantidad indicada.</small>
+ <small>Usa el mismo grupo para distintas marcas del mismo producto.</small></details>
  <div class="form-pair">${field('Categoría','<select name="category">'+cats.map((v,i)=>opt(i,v,cat(x))).join('')+'</select>')}
  ${price?field('Fecha',`<input type="date" name="date" required max="${today()}" value="${x.date||today()}">`):field('Caducidad opcional',`<input type="date" name="expiry" value="${x.expiry||''}">`)}</div>`+
  (origin?text('source',origin,'','type="hidden"'):''),
@@ -172,7 +185,7 @@ export async function kitchenAction(a,el){
  case 'filter':filter=+id;fold.clear();break
  case 'fold':fold.has(+id)?fold.delete(+id):fold.add(+id);break
  case 'clear':q=store='';filter=0;fold.clear();break
- case 'actions':return show('Mi compra',go('prices','Comparar precios')+rowBtn('generate','Configurar lista desde el menú','calendar')+rowBtn('budget','Presupuesto semanal','wallet')+rowBtn('bills','Historial de compras','clock')+rowBtn('copy','Copiar lista pendiente','copy')+rowBtn('clean','Vaciar la lista','trash'))
+ case 'actions':return show('Mi compra',rowBtn('home-check','Repasar básicos','check')+go('prices','Comparar precios')+rowBtn('generate','Configurar lista desde el menú','calendar')+rowBtn('budget','Presupuesto semanal','wallet')+rowBtn('bills','Historial de compras','clock')+rowBtn('copy','Copiar lista pendiente','copy')+rowBtn('clean','Vaciar la lista','trash'))
  case 'clean':if(confirm('¿Vaciar la lista y desconectarla del menú? Se conserva la despensa.')){remember();s.groceries=[];m.config=null;m.exclude=list(s).filter(x=>x.auto).map(x=>x.id);m.overrides={};return save('Lista vaciada',true)}return
  case 'copy':{let t=list(s).filter(x=>!x.checked).map(x=>x.name+' · '+amount(x)).join('\n')
  if(!t)return api.toast('Sin productos pendientes')
