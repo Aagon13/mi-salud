@@ -260,8 +260,8 @@ function analysis(s,p,w){
 }
 export function training(s){
  const p=schedule(s),a=s.fit?.active,w=weekData(s,tab==='analysis'?offset:0)
- return `<div class="fit"><div class="fit-title"><h1>Entrenamiento</h1><small>Ciclo ${p.week}/16 · ${p.phase}</small></div>
- <div class="fit-tabs">${Object.entries(tabs).map(([k,v])=>btn('tab',k==='today'&&a?'Sesión':v,k,k===tab?'on':'','aria-pressed="'+(k===tab)+'"')).join('')}</div>
+ return `<div class="fit"><div class="fit-title"><h1>${a&&tab==='today'?'Sesión':tabs[tab]}</h1><small>Ciclo ${p.week}/16 · ${p.phase}</small></div>
+ <nav class="dock" aria-label="Entrenamiento"><button class="nav-item" data-action="go" data-tab="home">${icon('home',21)}<span>Inicio</span></button>${Object.entries(tabs).map(([k,v])=>btn('tab',icon(({today:'dumbbell',plan:'list',stats:'trophy',analysis:'bar'})[k],21)+'<span>'+(k==='today'&&a?'Sesión':v)+'</span>',k,'nav-item '+(k===tab?'active':''),'aria-pressed="'+(k===tab)+'"')).join('')}</nav>
  ${p.count>=48?'<p class="fit-note">Has completado el bloque. Revisa tus marcas antes de iniciar otro.</p>':''}
  ${a&&tab!=='today'?btn('tab','Continuar sesión · '+done(a)+' series guardadas','today','fit-link'):''}
  ${tab==='today'?(a?live(s,a):today(s,p,w)):tab==='plan'?plan(s,p):tab==='stats'?stats(s):analysis(s,p,w)}

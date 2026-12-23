@@ -1,5 +1,5 @@
 import { initialData, missions } from './data/seed.js';
-import { dashboard } from './screens/dashboard.js';
+import { dashboard, evolution } from './screens/dashboard.js';
 import { pantry } from './screens/pantry.js';
 import { expenses } from './screens/expenses.js';
 import { shopComparison } from './ui/shopComparison.js';
@@ -14,7 +14,7 @@ import { localDate } from './lib/dates.js';
 import {mergeTraining} from './lib/mergeTraining.js';
 import { previousData, loadData, saveData, isValidBackup, downloadFullBackup, restoreBackupPhotos, saveReceiptPhoto, readReceiptPhoto, deleteReceiptPhoto } from './lib/storage.js';
 import { compressReceiptPhoto } from './lib/receiptPhoto.js';
-import { toggleMission, levelInfo, totalXP } from './lib/progress.js';
+import { toggleMission } from './lib/progress.js';
 import { addToPantry, enoughForRecipe } from './lib/planner.js';
 import { applyQuickCommand, markOut, purchase, consumePantry, removeFromPantry, markStockLow } from './lib/shopping.js';
 import { parseReceiptText, parseReviewedReceipt } from './lib/receipt.js';
@@ -38,7 +38,8 @@ const TABS = [
 ] as const;
 type Tab = typeof TABS[number]['id'];
 let state:AppData = initialData();
-let current:Tab='shop';
+let current:Tab='home';
+let beforeHealth:Tab='home';
 let stable:AppData;
 let toastTimer:number;
 let updater:ReturnType<typeof installUpdates>;
@@ -62,21 +63,29 @@ function gymAPI(){
  saveQuiet:async()=>{try{await saveData(state)}catch{toast('Error al guardar el descanso',true)}}}
 }
 function go(t:string){
- if(t==='training')resetTraining();
+ if(t==='health'&&current!=='health')beforeHealth=current
+ if(t==='training'&&current!=='health')resetTraining()
+ if(current==='home'&&t!=='home'&&!history.state?.section)history.pushState({section:true,tab:t},'',location.pathname+location.search)
+ if(t==='home'&&history.state?.section){history.back()}
+ if(t==='home'&&location.hash)history.replaceState(null,'',location.pathname+location.search)
  current=TABS.find(x=>x.id===t)?.id??'shop';closeModal();render(true);
 }
 function render(resetScroll=false):void {
  const voiceOpen=root.querySelector<HTMLDetailsElement>('.pantry-voice')?.open??(current==='assistant');
  syncPurchases(state);
- const scroll=window.scrollY,xp=levelInfo(totalXP(state));
- const initials=esc((state.settings.name||'Mi Salud').split(' ').map(w=>w.charAt(0)).join('').slice(0,2).toUpperCase());
- const count=marketList(state).filter((x:{checked?:boolean})=>!x.checked).length;
- const nav=(t:typeof TABS[number],mobile=false)=>`<button class="nav-item ${current===t.id?'active':''}" data-action="go" data-tab="${t.id}" aria-current="${current===t.id?'page':'false'}">${icon(t.icon,21)} <span>${mobile?(({planner:'Menú',shop:'Compra',pantry:'Despensa',training:'Gym'} as Partial<Record<Tab,string>>)[t.id]||t.label):t.label}</span>${!mobile&&t.id==='shop'&&count?'<em>'+count+'</em>':''}</button>`
- const links=TABS.map((t,i)=>(['GENERAL','ALIMENTACIÓN','','','','','','','ACTIVIDAD'][i]?'<small class="cap">'+['GENERAL','ALIMENTACIÓN','','','','','','','ACTIVIDAD'][i]+'</small>':'')+nav(t)).join('')
+ const scroll=window.scrollY
+ const opened=current==='home'&&root.querySelector<HTMLDetailsElement>('#missions')?.open
+ const mode=current==='home'?'home':current==='training'?'gym':current==='health'?'health':'food'
+ document.body.dataset.area=mode
+ document.querySelector('meta[name="theme-color"]')?.setAttribute('content',mode==='gym'?'#22262b':mode==='food'?'#e7f6eb':'#edf5f2')
+ const nav=(id:Tab,label:string)=>`<button type="button" class="nav-item ${current===id?'active':''}" data-action="go" data-tab="${id}" aria-current="${current===id?'page':'false'}">${icon(TABS.find(t=>t.id===id)!.icon,21)}<span>${label}</span></button>`
+ const foodNav=mode==='food'?`<nav class="dock" aria-label="Alimentación">${nav('home','Inicio')}${nav('planner','Menú')}${nav('shop','Compra')}${nav('pantry','Despensa')}${nav('recipes','Recetas')}</nav>`:''
+ const title=mode==='food'?'Alimentación':mode==='gym'?'Entrenamiento':'Mi perfil'
+ const today=new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long'}).format(new Date())
+ const heading=mode==='home'?`<div><h1 class="wordmark">${logo}</h1><p class="hub-date">${today}</p></div>`:`<button class="hub-back" type="button" aria-label="Volver" data-action="hub-back">${icon('left',21)}</button><strong>${title}</strong>`
  const body=kitchen(state,current,{render,showModal,modalHeading,closeModal,go,toast,commit,markDone},resetScroll)??(current==='assistant'?pantry(state,voiceOpen):current==='expenses'?expenses(state):current==='home'?dashboard(state):current==='recipes'?recipes(state):current==='training'?training(state):health(state))
- root.innerHTML=`<aside><div class="brand">${logo}</div><nav>${links}</nav><button data-action="go" data-tab="health" class="user"><span>${initials}</span><div><b>${esc(state.settings.name||"Mi perfil")}</b><small>Nivel ${xp.level} · ${xp.earned} XP · v1.2.1</small></div>${icon('settings')}</button></aside>
- <main id="main-content"><header><div class="brand">${logo}</div>${current==="shop"?shoppingPeriod(state):`<div class="dateline">${icon('calendar',17)} ${new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long'}).format(new Date()).replace(/^./,z=>z.toUpperCase())}</div>` }<div class="spacer"></div><button class="local" data-action="go" data-tab="health">${icon('save',16)} Datos locales</button><button class="mobile" aria-label="Mi progreso" data-action="go" data-tab="health">${initials}</button></header>${body}</main>
- <nav class="bottom">${['home','planner','shop','pantry','training'].map(k=>nav(TABS.find(t=>t.id===k)!,true)).join('')}<button class="nav-item ${['prices','expenses','assistant','recipes','health'].includes(current)?'active':''}" data-action="more">${icon('more')}Más</button></nav>`
+ root.innerHTML=`<main id="main-content"><header class="hub-header">${heading}<div class="spacer"></div>${mode==='food'?'<button class="hub-back" type="button" aria-label="Comparar precios" data-action="go" data-tab="prices">'+icon('tag',19)+'</button>':''}<button type="button" class="hub-back" aria-label="Ajustes y copias" data-action="more">${icon('settings',21)}</button></header>${current==='shop'?shoppingPeriod(state):''}${body}</main>${foodNav}`
+ if(opened)root.querySelector<HTMLDetailsElement>('#missions')!.open=true
 
  window.scrollTo(0,resetScroll?0:scroll);
  if(lastAssistantReply && current==='assistant')showAssistantReply(lastAssistantReply);
@@ -490,7 +499,22 @@ async function act(action:string,el:HTMLElement):Promise<void>{
   const id=el.dataset.id??'';
   switch(action){
     case 'go':go(el.dataset.tab??'shop');break;
-    case 'more':showModal(modalHeading('Más opciones','Mi Salud · v1.2.1')+'<button type="button" class="rowbtn" data-action="check-update">'+icon('download')+' Buscar actualizaciones</button>'+TABS.slice(4).filter(t=>t.id!=='training').map(t=>`<button class="rowbtn" data-action="go" data-tab="${t.id}">${icon(t.icon)} ${t.label}</button>`).join(''));break;
+    case 'hub-back':go(current==='health'?beforeHealth:'home');break;
+    case 'evolution':case 'merit':{
+      const data=evolution(state,id);showModal(modalHeading(data.title)+data.body);break;
+    }
+    case 'missions':{
+      closeModal();const details=root.querySelector<HTMLDetailsElement>('#missions');
+      if(details){details.open=true;details.scrollIntoView({block:'start'});}break;
+    }
+    case 'more':{
+      const link=(key:Tab,label:string,symbol:string)=>'<button class="rowbtn" data-action="go" data-tab="'+key+'">'+icon(symbol)+' '+label+'</button>'
+      showModal(modalHeading('Ajustes','Mi Salud · v1.3')+
+        link('health','Peso, sueño y perfil','heart')+
+        '<button class="rowbtn" data-action="export">'+icon('save')+' Exportar copia completa</button>'+
+        '<button type="button" class="rowbtn" data-action="check-update">'+icon('download')+' Buscar actualizaciones</button>'+
+        '<details class="archive-tools"><summary>Otras herramientas</summary>'+link('expenses','Tickets y gastos','wallet')+link('assistant','Dictado y habituales','basket')+'</details>');break;
+    }
     case 'toggle-mission':{if(!missions.some(x=>x.id===id))return;toggleMission(state,localDate(),id);await commit('Progreso actualizado');break;}
     case 'new-pantry':openPantry();break;
     case 'open-store-comparison':openStoreComparison(el.dataset.product);break;
@@ -848,8 +872,9 @@ async function boot():Promise<void>{
   },6500);
   try{
     state=upgrade(await loadData());stable=structuredClone(state);loaded=true;clearTimeout(stalled);
-    if(state.fit?.active||location.hash==='#gym'){current='training';resetTraining();}
+    if(location.hash==='#gym'){current='training';resetTraining();}
     if(location.hash==='#gastos')current='expenses';
+    if(history.state?.section)history.replaceState(null,'',location.href);
     render();
   }catch(err){
     clearTimeout(stalled);
@@ -861,5 +886,10 @@ async function boot():Promise<void>{
   }
   updater=installUpdates(toast,()=>saving);
 }
+window.addEventListener('popstate',()=>{
+ if(location.hash)return
+ if(history.state?.section&&current==='home')go(history.state.tab==='training'?'training':'planner')
+ else if(!history.state?.section&&current!=='home')go('home')
+});
 window.addEventListener('hashchange',()=>{if(location.hash==='#gym')go('training');else if(location.hash==='#gastos')go('expenses');});
 void boot();

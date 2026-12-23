@@ -1,47 +1,46 @@
-import { missions } from '../data/seed.js';
-import { dateLabel, localDate } from '../lib/dates.js';
-import { levelInfo, totalXP, isMissionDone, todayXP } from '../lib/progress.js';
-import { icon } from '../ui/icons.js';
-import type { AppData, Category } from '../types.js';
+import {missions} from '../data/seed.js'
+import {localDate} from '../lib/dates.js'
+import {levelInfo,totalXP,isMissionDone,todayXP} from '../lib/progress.js'
+import {icon} from '../ui/icons.js'
+import {avocado,dumbbell,buddy} from '../ui/illustrations.js'
+import type {AppData} from '../types.js'
 
-export function dashboard(s:AppData):string {
-  const date=localDate(), overall=levelInfo(totalXP(s));
-  const categories:{id:Category;name:string;icon:string}[]=[
-    {id:'fuerza',name:'Fuerza',icon:'dumbbell'}, {id:'nutricion',name:'Nutrición',icon:'food'},
-    {id:'movilidad',name:'Movilidad',icon:'stretch'}, {id:'descanso',name:'Descanso',icon:'moon'},
-  ];
-  const weight=s.weights.at(-1)?.weight;
-  const xpToday=todayXP(s,date);
-  return `
-    <section class="page-intro"><div class="eyebrow">TU CENTRO DE CONTROL</div>
-      <h1>Tu progreso, un día a la vez.</h1><p>Lo importante no es hacerlo perfecto, sino volver mañana.</p></section>
-    <button data-action="go" data-tab="training" class="btn btn-primary btn-wide fit-shortcut">${icon('dumbbell',20)} ${s.fit?.active?'Continuar mi sesión':'Abrir entrenamiento'}</button>
-    <div class="hero-card card">
-      <div class="hero-top"><div class="avatar">${icon('trophy',30)}</div><div><div class="eyebrow">AVENTURA PERSONAL</div><h2>Mi Salud <span class="level-tag">Nivel ${overall.level}</span></h2></div><span class="hero-spark">✦</span></div>
-      <div class="progress-label"><span>PROGRESO GENERAL</span><b>${overall.earned} / ${overall.needed} XP</b></div>
-      <div class="track track-green"><div style="width:${overall.percent}%"></div></div>
-      <div class="hero-foot"><span>${totalXP(s)} XP acumulados</span><span>¡Sigue sumando!</span></div>
-    </div>
-    <div class="section-heading"><h2>Tus habilidades</h2><span>Suben por constancia</span></div>
-    <div class="skills-grid">${categories.map(c=>{
-      const xp=totalXP(s,c.id), lv=levelInfo(xp);
-      return `<div class="skill-card"><div class="skill-top"><span class="skill-icon c-${c.id}">${icon(c.icon,22)}</span><span class="skill-level">Nv. ${lv.level}</span></div><h3>${c.name}</h3><div class="track track-blue"><div style="width:${lv.percent}%"></div></div><div class="tiny text-muted">${lv.earned}/${lv.needed} XP</div></div>`;
-    }).join('')}</div>
-    <div class="section-heading"><h2>Misiones de hoy</h2><span>${dateLabel(date,{day:'numeric',month:'long'})}</span></div>
-    <div class="card mission-card"><div class="mission-heading"><span>${icon('fire',18)} Completa lo que puedas</span><strong>+${xpToday} XP hoy</strong></div>
-      ${missions.map(m=>{
-        const done=isMissionDone(s,date,m.id);
-        return `<button class="mission-row ${done?'is-done':''}" data-action="toggle-mission" data-id="${m.id}" aria-pressed="${done}">
-          <span class="mission-check">${done?icon('check',17):''}</span><span class="mission-name">${m.name}</span><span class="mission-xp">+${m.xp} XP</span></button>`;
-      }).join('')}
-      <div class="mission-footer"><span>${(s.completions[date]??[]).length} de ${missions.length} completadas</span><strong>+${xpToday} XP</strong></div>
-    </div>
-    <div class="section-heading"><h2>Accesos rápidos</h2></div>
-    <div class="quick-grid">
-      <button data-action="go" data-tab="planner" class="quick-card"><span class="quick-icon">${icon('calendar',22)}</span><b>Organizar menú</b><small>Comidas de la semana</small>${icon('right',17)}</button>
-      <button data-action="go" data-tab="pantry" class="quick-card"><span class="quick-icon">${icon('basket',22)}</span><b>Mi despensa</b><small>Productos y compra</small>${icon('right',17)}</button>
-    </div>
-    <div class="small-stats"><span>${icon('bar',16)} Último peso: <strong>${weight?weight.toLocaleString('es-ES')+' kg':'sin registrar'}</strong></span><span>${icon('clock',16)} Último sueño: <strong>${s.sleep.at(-1)?.hours??'—'} h</strong></span></div>
-    <div class="foot-note">Tus datos se guardan en este dispositivo. Haz copias de seguridad desde <button class="text-link" data-action="go" data-tab="health">Salud</button>.</div>
-  `;
+const skills=[['nutricion','Nutrición','leaf'],['fuerza','Fuerza','dumbbell'],['movilidad','Movilidad','stretch'],['descanso','Descanso','moon']] as const
+const stages=[[1,'Brote'],[3,'Impulso'],[6,'Vuelo'],[10,'Corona']] as const
+const labels:Record<string,string>={fuerza:'Fuerza',movilidad:'Movilidad · 15 min',cocina:'Preparar comida',plan:'Planificar el menú',sueno:'Registrar el sueño'}
+export function dashboard(s:AppData):string{
+ const date=localDate(),xp=totalXP(s),lv=levelInfo(xp)
+ const done=missions.filter(m=>isMissionDone(s,date,m.id)).length
+ const entries=missions.map(m=>{
+  const yes=isMissionDone(s,date,m.id)
+  return `<button type="button" class="mission-row ${yes?'is-done':''}" data-action="toggle-mission" data-id="${m.id}" aria-pressed="${yes}"><span class="mission-check">${yes?icon('check',16):''}</span><span class="mission-name">${labels[m.id]||m.name}</span><span class="mission-xp">+${m.xp} XP</span></button>`
+ }).join('')
+ return `<div class="hub">
+ <div class="portals">
+ <button class="portal grove" data-action="go" data-tab="planner"><span class="portal-copy"><b>Alimentación</b><span>Menú, compra y despensa</span><i>${icon('right',19)}</i></span>${avocado()}</button>
+ <button class="portal iron" data-action="go" data-tab="training"><span class="portal-copy"><b>Entrenamiento</b><span>${s.fit?.active?'Continuar sesión':'Rutinas y progreso'}</span><i>${icon('right',19)}</i></span>${dumbbell()}</button>
+ </div>
+ <div class="hub-label"><h2>Mi progreso</h2><span>${icon('sparkle',16)} +${todayXP(s,date)} XP hoy</span></div>
+ <section class="player-panel">
+ <button class="player" data-action="evolution" aria-label="Nivel ${lv.level}. Ver evolución">
+ ${buddy(lv.level)}
+ <span class="player-info"><span class="lv-head"><b>Nivel ${lv.level}</b>${icon('right',17)}</span>
+ <span class="xp-bar"><i style="width:${lv.percent}%"></i></span>
+ <span class="lv-total">${lv.earned} / ${lv.needed} XP</span></span></button>
+ <div class="merits">${skills.map(([key,label,i])=>{
+  const amount=totalXP(s,key),rank=levelInfo(amount)
+  return `<button data-action="merit" data-id="${key}" class="medal ${key} ${amount>0?'earned':''}"><span>${icon(i,22)}</span><b>${label}</b><small>Nv. ${rank.level}</small></button>`
+ }).join('')}</div>
+ </section>
+ <details id="missions" class="daily"><summary>${icon('check',20)} Misiones de hoy <b>${done}/${missions.length}</b>${icon('down',18)}</summary>${entries}</details>
+ </div>`
+}
+export function evolution(s:AppData,id:string){
+ const skill=skills.find(([key])=>key===id)
+ const points=totalXP(s,skill?.[0]),lv=levelInfo(points)
+ const days=skill?Object.values(s.completions).filter(ids=>missions.some(m=>m.category===skill[0]&&ids.includes(m.id))).length:0
+ const badges=skill?[1,7,30,100].map(n=>`<span class="${days>=n?'met':''}">${days>=n?icon('check',14):''}${n} ${n===1?'día':'días'}</span>`).join(''):''
+ const detail=skill?missions.filter(m=>m.category===skill[0]).map(m=>`<div class="history-row"><b>${labels[m.id]}</b><span>+${m.xp} XP</span></div>`).join(''):
+ stages.map(([n,name])=>`<div class="history-row"><b>${name}</b><span>${n<=lv.level?icon('check',16):''} Nivel ${n}</span></div>`).join('')
+ return {title:skill?.[1]||'Evolución',body:`<div class="lv-preview">${skill?icon(skill[2],38):''}<b>Nivel ${lv.level} · ${points} XP</b><span>${lv.needed-lv.earned} XP para subir</span></div>${skill?`<h3 class="badgetitle">Méritos · ${days} ${days===1?'día activo':'días activos'}</h3><div class="milestones">${badges}</div>`:''}${detail}<button class="btn btn-primary btn-wide" data-action="missions">Misiones de hoy</button>`}
 }
