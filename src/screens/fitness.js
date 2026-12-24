@@ -1,6 +1,6 @@
 import {barbell,convertRow,warmups} from '../lib/loading.js'
 import {weeklyHistory} from '../lib/strength.js'
-import {localDate,shortDate,addDays} from '../lib/dates.js'
+import {localDate,shortDate,addDays,dateLabel} from '../lib/dates.js'
 import {escapeHTML as h,pretty,shrinkPhoto} from '../lib/helpers.js'
 import {dumbbell} from '../ui/illustrations.js'
 import {icon} from '../ui/icons.js'
@@ -19,7 +19,8 @@ const tag=e=>assisted(e)?'kg de ayuda':/mancuerna/.test(title(e))?'kg por mano':
 const clock=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
 const setText=(e,t)=>timed(e)?t.reps+' s':pretty(t.kg)+' '+tag(e)+' × '+t.reps+' · RIR '+t.rir
 const summary=e=>e.sets.map(t=>setText(e,t)).join('  /  ')
-const weekLabel=w=>shortDate(w.start)+' – '+shortDate(w.end)
+const compactDate=d=>dateLabel(d,{day:'numeric',month:'short'})
+const weekLabel=w=>compactDate(w.start)+' – '+compactDate(w.end)+(w.end.slice(0,4)!==localDate().slice(0,4)?' '+w.end.slice(0,4):'')
 const gym=id=>id==='CASA'?'Casa':'Rutina '+id
 const reach={waist:'Cintura',ankle:'Rodilla a pared',reach:'Manos a pies'}
 const movement=[
@@ -217,50 +218,130 @@ function plan(s,p){
  ${s.fit?.active?main('tab','Volver a la sesión','today'):full?btn('full','Volver al ciclo actual','','btn btn-wide'):main('start','Empezar rutina '+id,id)}</section></div>
  <div>${section('Antes de entrenar',prepare(id))}${guide(s,rows,full?2:p.rir)}${fold('¿Qué es un ciclo?', '<p>A + B + C = 1 ciclo.</p>'+line('Ciclo 1','14 series')+line('Ciclo 2','17 series')+line('Desde el 3','19–20 series'))}</div></div>`
 }
+const chevron=()=>icon('down',17)
+function drawer(symbol,label,value,body,tone='lime'){
+ return `<details class="insight-fold"><summary><span class="insight-icon ${tone}">${icon(symbol,20)}</span><b>${label}</b><span class="insight-count">${value}</span>${chevron()}</summary><div>${body}</div></details>`
+}
+function sessionChart(points,unit,label){
+ // One point per logged session. Avoid drawing an invented baseline for a single visit.
+ if(points.length<2)return ''
+ const low=Math.min(...points.map(p=>p.value)),high=Math.max(...points.map(p=>p.value))
+ const range=Math.max(high-low,high*.1,1)
+ const xy=points.map(({value},i)=>[10+300*i/(points.length-1),46-62*(value-(high+low)/2)/range])
+ const path=xy.map(([x,y],i)=>(i?'L':'M')+x+' '+y).join(' ')
+ const desc=points.map(p=>compactDate(p.date)+' · '+pretty(p.value)+' '+unit).join(', ')
+ return `<figure class="lift-chart"><figcaption>${label} por sesión</figcaption>
+ <svg role="img" aria-label="${h(desc)}" viewBox="0 0 320 92">
+ <defs><linearGradient id="session-fill" x2="0" y2="1"><stop stop-color="#dbfa79" stop-opacity=".36"/><stop offset="1" stop-color="#dbfa79" stop-opacity="0"/></linearGradient></defs>
+ <path d="M10 15H310M10 46H310M10 77H310" stroke="#ffffff30" stroke-dasharray="3 5"/>
+ <path d="${path} L310 92H10Z" fill="url(#session-fill)"/>
+ <path d="${path}" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+ ${xy.map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="4" fill="#1c2b37" stroke="currentColor" stroke-width="2.5"><title>${compactDate(points[i].date)} · ${pretty(points[i].value)} ${unit}</title></circle>`).join('')}
+ <circle cx="310" cy="${xy.at(-1)[1]}" r="9" fill="#dbfa7938"/><circle cx="310" cy="${xy.at(-1)[1]}" r="4" fill="currentColor"/>
+ </svg><div>${[points[0],points.at(-1)].map(p=>'<span>'+compactDate(p.date)+' · '+pretty(p.value)+' '+unit+'</span>').join('')}</div></figure>`
+}
+function exerciseProgress(s,e,choices){
+ const hist=history(s,e).sort((a,b)=>b.date.localeCompare(a.date))
+ const latest=hist[0],sets=hist.flatMap(t=>t.row.sets)
+ const byReps=timed(e)||(['push','rev','bridge','bag','bagrow'].includes(e.key)&&sets.every(t=>t.kg===0))
+ const unit=timed(e)?'s':byReps?'reps':tag(e)
+ const metric=timed(e)?'Mejor tiempo':byReps?'Máx. repeticiones':assisted(e)?'Menor ayuda':'Carga máxima'
+ const peak=items=>items.reduce((a,b)=>{
+  const diff=byReps?0:assisted(e)?a.kg-b.kg:b.kg-a.kg
+  return diff>0||(!diff&&b.reps>a.reps)?b:a
+ })
+ const value=t=>byReps?t.reps:t.kg
+ const points=hist.slice(0,8).reverse().map(t=>({date:t.date,value:value(peak(t.row.sets))}))
+ const best=peak(sets),last=peak(latest.row.sets)
+ const row=latest.row,p=schedule(s)
+ // Match the same exercise and rep range when the next cycle changes the number of sets.
+ const next=[0,1,2].flatMap(n=>{const {id,rows,rir}=upcoming(s,p,n);return rows.map(r=>({...r,rir,id}))}).find(r=>title(e)===title(r)&&r.lo===row.lo&&r.hi===row.hi)??row
+ const hint=advice(s,next,next.rir??p.rir)
+ const target=timed(e)?Math.min(next.hi,latest.row.sets.at(-1).reps+5)+' s':
+  hint.load==null?'Calibrar · '+next.n+' × '+next.lo+' reps':goal(next,byReps?{...hint,load:null}:hint)
+ const mark=t=>`<strong>${pretty(value(t))}</strong> <span>${unit}${byReps?'':' × '+t.reps}</span>`
+ const breakdown=latest.row.sets.map(t=>timed(e)?t.reps+' s':byReps?t.reps+' reps':pretty(t.kg)+' × '+t.reps)
+ return `<section class="card insight-hero">
+ <div class="trend-picker">${icon('dumbbell',22)}<select aria-label="Ejercicio para comparar" id="fit-trend">${choices.map(r=>option(title(r),title(r),title(e))).join('')}</select>${chevron()}</div>
+ <div class="lift-marks"><div><small>Última · ${compactDate(latest.date)}</small>${mark(last)}</div>
+ <div><small>${icon('trophy',15)} Récord</small>${mark(best)}</div></div>
+ ${points.length>1?sessionChart(points,unit,metric):'<div class="first-sets"><span>Series</span>'+breakdown.map(t=>'<b>'+t+'</b>').join('')+'</div>'}
+ <div class="next-target">${icon('right',20)}<div><small>Próximo objetivo${next.id?' · '+gym(next.id):''}</small><b>${target}</b></div></div>
+ ${exerciseLog(s,e)}</section>`
+}
 function stats(s){
- const f=s.fit||empty(),past=s.workouts.slice().reverse(),rows=past.filter(w=>w.plan===2).flatMap(w=>w.rows).filter(e=>e.sets.length)
- const choices=[...new Map(rows.slice().reverse().map(e=>[title(e),e])).values()]
+ const f=s.fit||empty(),past=s.workouts.slice().reverse().sort((a,b)=>b.date.localeCompare(a.date))
+ const rows=past.filter(w=>w.plan===2).flatMap(w=>w.rows).filter(e=>e.sets.length)
+ const choices=[...new Map(rows.map(e=>[title(e),e])).values()]
  const e=choices.find(e=>title(e)===trend)||choices[0]
  const duration=f.cardio.filter(x=>x.minutes===20&&x.km>0).slice().reverse()
  const measures=Object.entries(reach).map(([k,l])=>{
  const points=f.metrics.filter(x=>x[k]!=null)
  return line(l,points.length?(points.length>1?'<small>Inicio '+pretty(points[0][k])+' cm</small>':'')+'<b>'+pretty(points.at(-1)[k])+' cm</b>':'—')
  }).join('')
- let liftView='<p>Aquí verás tus marcas al terminar.</p>'
- if(e){
- const hist=history(s,e),all=hist.flatMap(t=>t.row.sets),best=all.slice().sort((a,b)=>timed(e)?b.reps-a.reps:(assisted(e)?a.kg-b.kg:b.kg-a.kg)||b.reps-a.reps)[0]
- const next=['A','B','C','CASA'].flatMap(id=>build(s,id)).find(r=>title(e)===title(r)&&r.lo===e.lo&&r.hi===e.hi)??e
- const hint=advice(s,next,schedule(s).rir)
- liftView='<select aria-label="Ejercicio para comparar" id="fit-trend">'+choices.map(t=>option(title(t),title(t),title(e))).join('')+'</select>'+
- '<p class="fit-note">'+icon('trophy',17)+' '+(timed(e)?'Mejor tiempo':assisted(e)?'Menor asistencia':'Mayor carga')+' · '+setText(e,best)+'</p>'+
- '<p><b>Objetivo · '+goal(next,hint)+'</b></p>'+exerciseLog(s,e)
- }
- return `<div class="fit-grid"><div>${section('Marcas de fuerza',liftView)}
- ${fold('Historial de fuerza',past.length?past.map(w=>'<details><summary>'+shortDate(w.date)+' · '+h(gym(w.routineId))+(w.plan===2?' · '+done(w)+' series'+(timing(w)?'<br>'+timing(w):''):' · registro anterior')+'</summary>'+(w.plan===2?w.rows.filter(r=>r.sets.length).map(r=>'<p><b>'+title(r)+'</b><small>'+summary(r)+'</small>'+historyBar(s,w,r)+'</p>').join(''):'<small>Sesión guardada sin desglose de series.</small>')+'</details>').join(''):'<p>Tus sesiones aparecerán aquí.</p>')}</div>
- <div>${fold('Resistencia',btn('cardio','Registrar cardio','','btn btn-wide')+
+ const liftView=e?exerciseProgress(s,e,choices):`<section class="card insight-hero empty-lift">
+ <div class="lift-position">Fuerza</div><h2>Tu primera marca</h2><p>Guarda una sesión para ver tus pesos y repeticiones.</p>
+ ${f.active?main('tab','Continuar sesión','today'):main('preview','Ver rutina '+schedule(s).next,schedule(s).next)}</section>`
+ const archive=past.map(w=>'<details><summary>'+shortDate(w.date)+' · '+h(gym(w.routineId))+(w.plan===2?' · '+done(w)+' series'+(timing(w)?'<br>'+timing(w):''):' · registro anterior')+'</summary>'+(w.plan===2?w.rows.filter(r=>r.sets.length).map(r=>'<p><b>'+title(r)+'</b><small>'+summary(r)+'</small>'+historyBar(s,w,r)+'</p>').join(''):'<small>Sesión guardada sin desglose de series.</small>')+'</details>').join('')
+ const resistance=btn('cardio','Registrar cardio','','btn btn-wide')+
  (duration.length?'<h3>Distancia en 20 minutos</h3>'+duration.slice(0,6).map(t=>line(shortDate(t.date)+' · '+h(t.mode),pretty(t.km)+' km · '+t.effort+'/10')).join(''):'')+
- f.cardio.slice(-8).reverse().map((t,i)=>line(h(t.mode)+' · '+t.minutes+' min<small>'+shortDate(t.date)+' · '+t.effort+'/10'+(t.km?' · '+pretty(t.km)+' km':'')+'</small>',btn('cardio','Editar',f.cardio.length-i-1,'text-link'))).join(''))}
- ${fold('Medidas y flexibilidad',measures+btn('measure','Registrar o corregir medidas','','btn btn-wide')+
+ f.cardio.slice(-8).reverse().map((t,i)=>line(h(t.mode)+' · '+t.minutes+' min<small>'+shortDate(t.date)+' · '+t.effort+'/10'+(t.km?' · '+pretty(t.km)+' km':'')+'</small>',btn('cardio','Editar',f.cardio.length-i-1,'text-link'))).join('')
+ const body=measures+btn('measure','Registrar o corregir medidas','','btn btn-wide')+
  (f.metrics.length?'<details><summary>Historial de medidas</summary>'+f.metrics.slice().reverse().map(x=>line(shortDate(x.date),'<small>'+Object.entries(reach).filter(([k])=>x[k]!=null).map(([k,v])=>v+' '+pretty(x[k])+' cm').join(' · ')+'</small>')).join('')+'</details>':'')+
- btn('health','Registrar peso o sueño','','fit-link'))}
- ${fold('Fotos de progreso','<p class="minor">Opcionales. Se guardan en este dispositivo y se incluyen en las copias JSON.</p>'+btn('photo','Añadir foto','','btn btn-wide')+
- ((f.photos||[]).length?'<details><summary>Ver fotos ('+f.photos.length+')</summary><div class="fit-photos">'+f.photos.map((v,i)=>'<div><img loading="lazy" src="'+h(v.image)+'" alt="Foto del '+shortDate(v.date)+'">'+line(shortDate(v.date),btn('drop-photo',icon('trash',18),i,'icon-btn','aria-label="Eliminar foto"'))+'</div>').join('')+'</div></details>':''))}</div></div>`
+ btn('health','Registrar peso o sueño','','fit-link')
+ const photos='<p class="minor">Opcionales. Se guardan en este dispositivo y se incluyen en las copias JSON.</p>'+btn('photo','Añadir foto','','btn btn-wide')+
+ ((f.photos||[]).length?'<details><summary>Ver fotos ('+f.photos.length+')</summary><div class="fit-photos">'+f.photos.map((v,i)=>'<div><img loading="lazy" src="'+h(v.image)+'" alt="Foto del '+shortDate(v.date)+'">'+line(shortDate(v.date),btn('drop-photo',icon('trash',18),i,'icon-btn','aria-label="Eliminar foto"'))+'</div>').join('')+'</div></details>':'')
+ return `<div class="fit-grid insights"><div>${liftView}</div><div class="card insight-menu">
+ ${drawer('calendar','Historial de fuerza',past.length||'',archive||'<p>Tus sesiones aparecerán aquí.</p>')}
+ ${drawer('pulse','Resistencia',f.cardio.length||'',resistance,'blue')}
+ ${drawer('stretch','Medidas y flexibilidad',f.metrics.length||'',body,'purple')}
+ ${drawer('camera','Fotos de progreso',f.photos?.length||'',photos,'gold')}</div></div>`
+}
+function upcoming(s,p,n){
+ const id='ABC'[('ABC'.indexOf(p.next)+n)%3],cycle=Math.min(16,1+Math.floor((p.count+n)/3)),rir=cycle===1?3:2
+ return {id,cycle,rir,rows:build(s,id,cycle)}
+}
+function weekRing(label,symbol,tone,n,total){
+ return `<div class="week-goal ${tone}"><div>
+ <svg viewBox="0 0 84 84" aria-hidden="true" fill="none" stroke-width="6">
+ <circle cx="42" cy="42" r="37" stroke="#ffffff20"/>
+ ${n?`<circle cx="42" cy="42" r="37" pathLength="100" stroke="currentColor" stroke-linecap="round" stroke-dasharray="${Math.min(100,n*100/total)} 100" transform="rotate(-90 42 42)"/>`:''}</svg>
+ <b>${n}<span>/${total}</span></b></div><strong>${icon(symbol,16)} ${label}</strong></div>`
 }
 function analysis(s,p,w){
- const target=volume(['A','B','C'].flatMap(id=>build(s,id)),true)
+ const logs=w.w.filter(t=>t.plan===2),gymCount=w.w.filter(t=>t.routineId!=='CASA').length
+ const live=s.fit?.active,active=live&&w.inWeek(live.date)
+ const cycle=active?live.week:logs.at(-1)?.week??p.week
+ const target=volume(['A','B','C'].flatMap(id=>build(s,id,cycle)),true)
  const avg=(arr,key,delta=0)=>{const a=arr.filter(r=>r.date>=addDays(w.start,delta)&&r.date<=addDays(w.end,delta));return a.length?pretty(sum(a,r=>r[key])/a.length):'—'}
- const rows=w.rows.filter(r=>r.sets.length),logs=w.w.filter(t=>t.plan===2)
- const warnings=logs.flatMap(t=>t.rows.filter(r=>r.sets.some(set=>set.reps<r.lo||(!timed(r)&&set.rir<t.rir-1))).map(title))
- return `<div class="fit-week">${btn('week',icon('left'),-1,'icon-btn outline','aria-label="Semana anterior"')}<b>${weekLabel(w)}</b>${btn('week',icon('right'),1,'icon-btn outline','aria-label="Semana siguiente" '+(offset===0?'disabled':''))}</div>
- <div class="fit-grid"><div>${fold('Series por músculo','<small>Series estimadas / ciclo completo</small>'+
- Object.entries(target).map(([m,t])=>'<div class="fit-volume">'+line(m,'<b>'+pretty(w.v[m]||0)+'</b> / '+pretty(t))+progressBar(w.v[m]||0,t)+'</div>').join('')+
- '' )}</div>
- <div>${offset===0?section('Próximas cargas',[0,1,2].map(n=>{
- const id='ABC'[('ABC'.indexOf(p.next)+n)%3],cycle=Math.min(16,1+Math.floor((p.count+n)/3)),rir=cycle===1?3:2
- return '<details><summary>'+gym(id)+' · Ciclo '+cycle+' · RIR '+rir+'</summary>'+guide(s,build(s,id,cycle),rir,true)+'</details>'
- }).join('')):''}${section('Resumen semanal',line('Sesiones de fuerza',w.w.length)+line('Series registradas',sum(rows,r=>r.sets.length))+line('Cardio',sum(w.cardio.filter(c=>c.mode!=='Tabata'),c=>c.minutes)+' min')+line('Tabata',sum(w.cardio.filter(c=>c.mode==='Tabata'),c=>c.minutes)+' min')+line('Movilidad',w.moves+' días')+line('Peso medio (kg)',avg(s.weights,'weight'))+line('Peso medio anterior (kg)',avg(s.weights,'weight',-7))+line('Sueño medio (h)',avg(s.sleep,'hours'))+btn('health','Peso, sueño y copia de seguridad','','fit-link'))}
- ${warnings.length?fold('Revisar carga', [...new Set(warnings)].join(' · ')):''}
- </div></div>`
+ const warnings=[...new Set(logs.flatMap(t=>t.rows.filter(r=>r.sets.some(set=>set.reps<r.lo||(!timed(r)&&set.rir<t.rir-1))).map(title)))]
+ const cardio=w.cardio.filter(c=>c.mode!=='Tabata'),intervals=w.cardio.filter(c=>c.mode==='Tabata')
+ const count=sum(w.rows,r=>r.sets.length)
+ const stat=(value,label)=>'<div><b>'+value+'</b><small>'+label+'</small></div>'
+ const muscles=[...new Set([...Object.keys(target),...Object.keys(w.v)])]
+  .sort((a,b)=>(w.v[b]||0)-(w.v[a]||0)).map(m=>{
+   const n=w.v[m]||0,t=target[m]
+   return `<div class="muscle-line"><span>${m}</span>${progressBar(n,t||n||1)}<b>${pretty(n)}${t?'<span> / '+pretty(t)+'</span>':''}</b></div>`
+  })
+ const loads=offset!==0?'':[0,1,2].map(n=>{
+ const {id,cycle,rir,rows}=upcoming(s,p,n)
+ return `<details class="load-plan"><summary><span class="routine-key">${id}</span><div><b>${names[id]}</b><small>${gym(id)} · Ciclo ${cycle} · RIR ${rir}</small></div>${chevron()}</summary>${guide(s,rows,rir,true)}</details>`
+ }).join('')
+ return `<div class="fit-grid insights"><div>
+ <section class="card insight-hero weekly">
+ <div class="fit-week">${btn('week',icon('left'),-1,'icon-btn outline','aria-label="Semana anterior"')}<div><b>${offset===0?'Esta semana':offset===-1?'Semana pasada':'Semana'}</b><small>${weekLabel(w)}</small></div>${btn('week',icon('right'),1,'icon-btn outline','aria-label="Semana siguiente" '+(offset===0?'disabled':''))}</div>
+ <div class="week-rings">${weekRing('Gym','dumbbell','lime',gymCount,3)}${weekRing('Cardio','pulse','blue',cardio.length,2)}${weekRing('Movilidad','stretch','purple',w.moves,5)}</div>
+ <div class="stat-strip">${stat(count,'Series')}${stat(sum(cardio,c=>c.minutes)+' min','Cardio')}${stat(sum(intervals,c=>c.minutes)+' min','Tabata')}</div>
+ ${active?'<small class="ongoing">Incluye las series en curso</small>':''}</section>
+ ${warnings.length?`<div class="card insight-menu">${drawer('warning','Revisar carga',warnings.length,'<p>'+warnings.join(' · ')+'</p>','gold')}</div>`:''}
+ <section class="card muscle-card"><h2>Series por músculo</h2>
+ ${count?'<small>Semana / plan del ciclo '+cycle+' · estimación</small>'+muscles.slice(0,3).join(''):'<p>Sin series registradas.</p>'}
+ <details><summary><span>${count?'Ver todos':'Ver plan por músculo'}</span><span>Ver menos</span> ${chevron()}</summary>${count?'':'<small>Referencia · ciclo '+cycle+' completo</small>'}${muscles.slice(count?3:0).join('')}<small>Series directas × 1 · indirectas × 0,5</small></details></section>
+ </div><div>
+ ${offset===0?'<section class="card next-loads"><h2>Próximas cargas</h2>'+loads+'</section>':''}
+ <section class="card recovery"><h2>Peso y sueño</h2><div class="stat-strip">${stat(avg(s.weights,'weight')+' kg','Peso medio')}${stat(avg(s.sleep,'hours')+' h','Sueño medio')}</div>
+ <small>Semana anterior · ${avg(s.weights,'weight',-7)} kg</small>
+ ${btn('health','Peso, sueño y copias '+icon('right',16),'','fit-link')}</section></div></div>`
 }
 export function training(s){
  const p=schedule(s),a=s.fit?.active,w=weekData(s,tab==='analysis'?offset:0)
