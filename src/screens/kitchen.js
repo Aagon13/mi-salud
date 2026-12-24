@@ -91,16 +91,25 @@ function planner(){
  const rows=kinds.map((kind,i)=>{
  const id=day+':'+kind,p=slots.find(x=>x.id===id),r=s.recipes.find(x=>x.id===p?.recipeId),mac=r&&macros(r)
  if(r&&!p.skip){active++;if(mac)total=total.map((v,j)=>v+mac[j]*p.servings);else ok=false}
- const note=r&&!p.skip?[r.time&&r.time+' min',p.servings!==1&&p.servings+' raciones',mac&&Math.round(mac[0]*p.servings)+' kcal',mac&&Math.round(mac[1]*p.servings)+' g proteína'].filter(Boolean).join(' · '):''
+ const note=r&&!p.skip?[
+ mac&&'<span>'+I('fire',14)+' '+Math.round(mac[0]*p.servings)+' kcal</span>',
+ mac&&'<span>'+Math.round(mac[1]*p.servings)+' g proteína</span>',
+ r.time&&'<span>'+I('clock',14)+' '+e(r.time)+' min</span>',
+ p.servings!==1&&'<span>'+p.servings+' raciones</span>'
+ ].filter(Boolean).join(''):''
+ const symbol=['sunrise','cup','sun','leaf','moon'][i]
  const options=ib('change-slot',r?'edit':'plus','Cambiar '+labels[i],id)
  const eat=r&&!p.eaten&&!p.skip?ib('eat','check','Registrar '+labels[i],id,'meal-done'):''
  const toggle=r&&i===1&&!p.eaten?btn('toggle-slot',p.skip?'Incluir':'Omitir','meal-toggle',id):''
- return `<div class="meal ${p?.skip?'optional':p?.eaten?'taken':''}"><div class="mealtext"><small><i></i>${labels[i]}${p?.skip?' · opcional':p?.eaten?' · registrada':''}${toggle}</small>${r?btn('view-recipe',e(r.name),'recipe-title',r.id):btn('change-slot','Elegir plato','recipe-title',id)}
- ${note?`<div class="minor">${note}</div>`:''}</div><div class="tools">${options}${p?.eaten?I('check',22):eat}</div></div>`
+ return `<div class="meal ${p?.skip?'optional':p?.eaten?'taken':!r?'unplanned':''}">
+ <div class="mealtext"><div class="meal-label">${I(symbol,17)} ${labels[i]}${p?.skip?' · opcional':p?.eaten?' · registrada':''}${toggle}</div>
+ ${r?btn('view-recipe',e(r.name),'recipe-title',r.id):btn('change-slot','Elegir plato','recipe-title',id)}
+ ${note?`<div class="meal-facts">${note}</div>`:''}</div>
+ <div class="tools">${p?.eaten?'<span class="meal-saved">'+I('check',22)+'</span>':eat}${options}</div></div>`
  }).join('')
  return h('Menú semanal',btn('generate',I('cart',18)+' Crear lista','btn btn-primary','','aria-label="Crear lista"')+ib('guide','info','Guía nutricional','','outline'))+
  `<section class="week-card"><div class="weekline">${ib('prev','left','Semana anterior')}<b>${date(start)} – ${date(addDays(start,6))}</b>${ib('next','right','Semana siguiente')}<div class="spacer"></div>${btn('today','Hoy','btn')}</div><div class="days">${Array.from({length:7},(_,i)=>{let d=addDays(start,i);return btn('day',shortDate(d).slice(0,3)+'<b>'+Number(d.slice(8))+'</b>',day===d?'active':'',d,'aria-pressed="'+(day===d)+'"'+(d===today()?' aria-current="date"':''))}).join('')}</div>
- ${active?`<div class="nutri" aria-label="Estimación del menú del día">${ok?['kcal','g proteína','g fibra'].map((l,i)=>'<div><b>'+Math.round(total[i])+'</b> '+l+'</div>').join(''):'Faltan datos para calcular los nutrientes.'}</div>`:btn('fill','Completar semana con el plan base','btn btn-primary')}</section>
+ ${active?`<div class="nutri" aria-label="Estimación del menú del día">${ok?['kcal','g proteína','g fibra'].map((l,i)=>'<div><b>'+Math.round(total[i])+'</b><span>'+I(['fire','dumbbell','leaf'][i],14)+' '+l+'</span></div>').join(''):'Faltan datos para calcular los nutrientes.'}</div>`:btn('fill','Completar semana con el plan base','btn btn-primary')}</section>
  <div class="meal-list">${rows}</div><div class="tools meal-foot">${btn('fill','Rellenar huecos','btn')}${btn('guide','Cocina por tandas','btn')}</div>`
 }
 export function kitchen(a,t,fn,reset){

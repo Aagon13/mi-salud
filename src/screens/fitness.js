@@ -1,4 +1,4 @@
-import {barbell,roundKg,totalKg,convertRow,warmups} from '../lib/loading.js'
+import {barbell,convertRow,warmups} from '../lib/loading.js'
 import {weeklyHistory} from '../lib/strength.js'
 import {localDate,shortDate,addDays} from '../lib/dates.js'
 import {escapeHTML as h,pretty,shrinkPhoto} from '../lib/helpers.js'
@@ -34,10 +34,15 @@ function cardioPlan(week){
  return week<3?'2 × 20–30 min · Ritmo cómodo':week<5?'35 + 30 min · Ritmo cómodo':'40–45 min suaves + otro día de intervalos'
 }
 const progressBar=(n,t)=>`<div class="fit-track"><i style="width:${Math.min(100,n*100/t)}%"></i></div>`
-function listRows(rows,mode,id){
+function listRows(rows,id,current=-1){
+ const live=current>=0
  return rows.map((e,i)=>{
- const complete=e.sets.length===e.n,active=mode==='live',label=active?e.sets.length+'/'+e.n:e.n+' × '+e.lo+'–'+e.hi+(timed(e)?' s':'')
- return btn(active?'focus':'variant',`<span class="fit-num ${complete?'checked':''}">${complete?icon('check',18):i+1}</span><span class="fit-name"><b>${title(e)}</b><small>${active&&e.deferred&&!complete?'Pendiente · ':''}${active?rep(e)+' · ':''}${clock(e.rest)} de descanso</small></span><b>${label}</b>${icon(active?'list':'settings',16)}`,id+i,'fit-row')
+ const complete=e.sets.length===e.n,selected=live&&i===current
+ const label=live?e.sets.length+'/'+e.n:e.n+' × '+e.lo+'–'+e.hi+(timed(e)?' s':'')
+ const status=live&&e.deferred&&!complete&&!selected?'Pendiente · ':''
+ return btn(live?'focus':'variant',`<span class="fit-num ${complete?'checked':''}">${complete?icon('check',18):i+1}</span>
+ <span class="fit-name"><b>${title(e)}</b><small>${status}${live?rep(e)+' · ':''}${icon('clock',13)} ${clock(e.rest)}<span class="sr-only"> de descanso</span></small></span>
+ <b class="fit-target">${label}</b>${icon(live?'right':'settings',16)}`,id+i,'fit-row',selected?'aria-current="step"':'')
  }).join('')
 }
 const fold=(label,body)=>'<details class="card gym-fold"><summary>'+label+'</summary>'+body+'</details>'
@@ -98,11 +103,9 @@ function goal(e,t){
 function guide(s,rows,rir,inline=false){
  const content=rows.map(e=>{
  const t=advice(s,e,rir),weeks=weeklyHistory(s,e)
- const bar=barbell(e)&&setting(s,e).bar
- const side=bar&&t.load>=bar?' · '+pretty((t.load-bar)/2)+' kg por lado':''
  const log=weeks.slice(0,2).map(w=>'<p class="minor">Semana del '+shortDate(w.start)+'<br>'+w.rows.map(summary).join('<br>')+'</p>').join('')
  const flag=t.load==null?'Calibrar':t.flag==='up'?'Subir dificultad':t.flag==='review'?'Ajustar':weeks.length?'Mantener':'Calibrar'
- return '<details><summary>'+title(e)+'<br><small>'+flag+' · '+goal(e,t)+side+'</small></summary><p>'+t.label+'</p>'+log+'</details>'
+ return '<details><summary>'+title(e)+'<br><small>'+flag+' · '+goal(e,t)+'</small></summary><p>'+t.label+'</p>'+log+'</details>'
  }).join('')
  return inline?content:fold('Progresión semanal',content)
 }
@@ -123,18 +126,12 @@ function exerciseLog(s,e){
 function historyBar(s,w,r){
  if(!barbell(r))return ''
  const key=s.workouts.indexOf(w)+'-'+w.rows.indexOf(r)
- return r.sets.every(t=>t.converted)?btn('undo-bar','Deshacer conversión',key,'fit-link'):r.sets.every(t=>t.bar==null)?btn('history-bar','Convertir discos por lado a peso total',key,'fit-link'):''
+ return r.sets.every(t=>t.converted)?btn('undo-bar','Deshacer conversión',key,'fit-link'):r.sets.every(t=>t.bar==null&&!t.includesBar)?btn('history-bar','Convertir discos por lado a peso total',key,'fit-link'):''
 }
 function findRow(s,id){
  const [i,j]=id.split('-').map(Number)
  return s.workouts[i].rows[j]
 }
-if(typeof document!=='undefined')document.addEventListener('input',ev=>{
- const x=ev.target
- if(x.name!=='kg'||x.form?.id!=='fit-set')return
- const out=x.form.querySelector('[data-bar-total]')
- if(out)out.textContent=x.value&&x.validity.valid?'Total con barra · '+pretty(roundKg(2*Number(x.value)+Number(out.dataset.barTotal)))+' kg':'Introduce los discos de un lado'
-})
 
 function today(s,p,w){
  const id=p.next,rows=build(s,id),last=s.workouts.filter(t=>t.plan===2&&t.routineId!=='CASA').at(-1)
@@ -154,8 +151,8 @@ function today(s,p,w){
 function stepper(name,label,val,min,max,step,target){
  return `<div class="fit-step"><label for="fit-${name}">${label}${target==null?'':'<span class="fit-goal">'+target+'</span>'}</label><div>${btn('step',icon('minus',18),name,'',`aria-label="Restar ${label}" data-delta="-${step}"`)}<input required type="number" min="${min}" max="${max}" step="${name==='kg'?'any':1}" value="${val??''}" placeholder="—" id="fit-${name}" name="${name}" inputmode="${name==='kg'?'decimal':'numeric'}">${btn('step',icon('plus',18),name,'',`aria-label="Sumar ${label}" data-delta="${step}"`)}</div></div>`
 }
-function setFields(e,v,step,bar=0,aim={}){
- return `<div class="fit-inputs">${timed(e)?'<input type="hidden" name="kg" value="0">':stepper('kg',bar?'kg por lado':barbell(e)?'kg totales':tag(e),v.kg,0,2000,step,aim.kg)}${stepper('reps',timed(e)?'Segundos':'Repeticiones',v.reps,1,600,timed(e)?5:1,aim.reps)}${timed(e)?'<input type="hidden" name="rir" value="0">':stepper('rir','RIR',v.rir,0,10,1,aim.rir)}</div>`
+function setFields(e,v,step,aim={}){
+ return `<div class="fit-inputs">${timed(e)?'<input type="hidden" name="kg" value="0">':stepper('kg',barbell(e)?'kg con barra':tag(e),v.kg,0,2000,step,aim.kg)}${stepper('reps',timed(e)?'Segundos':'Repeticiones',v.reps,1,600,timed(e)?5:1,aim.reps)}${timed(e)?'<input type="hidden" name="rir" value="0">':stepper('rir','RIR',v.rir,0,10,1,aim.rir)}</div>`
 }
 function rest(a){
  const secs=Math.max(0,Math.ceil((a.restUntil-Date.now())/1000))
@@ -174,8 +171,8 @@ function timing(w){
 }
 export function tick(){
  if(timer)refreshInterval()
- const timer=document.querySelector('[data-elapsed]')
- if(timer)timer.textContent=elapsed(+timer.dataset.elapsed,Date.now())||'—'
+ const counter=document.querySelector('[data-elapsed]')
+ if(counter)counter.textContent=elapsed(+counter.dataset.elapsed,Date.now())||'—'
  const el=document.querySelector('[data-rest]')
  if(el){const n=Math.ceil((+el.dataset.rest-Date.now())/1000);el.textContent=n>0?'Descanso · '+clock(n):'Descanso completo'}
 }
@@ -183,40 +180,41 @@ function live(s,a){
  const e=a.rows[a.index],pref=setting(s,e),prev=history(s,e)[0],tip=advice(s,e,a.rir),last=e.sets.at(-1),all=done(a)===total(a)
  const reps=timed(e)?Math.min(e.hi,(last?.reps??prev?.row.sets.at(-1)?.reps??e.lo-5)+5):tip.targets?.[e.sets.length]??tip.reps??e.lo
  const load=last?.kg??tip.load??(['rev','bag','push','bagrow','bridge'].includes(e.key)?0:undefined)
- const bar=barbell(e)&&Number.isFinite(pref.bar)&&pref.bar>0?pref.bar:0
- const kg=bar?load>=bar?roundKg((load-bar)/2):undefined:load
  const key=a.routineId+a.index
  return `<div class="fit-grid"><div>
- <section class="card fit-live">${line('<b>'+gym(a.routineId)+' · '+shortDate(a.date)+'</b>',done(a)+' / '+total(a)+' series')}${progressBar(done(a),total(a))}
- ${validTime(a.started)?line('Desde las '+hour(a.started),'<b style="font-variant-numeric:tabular-nums" data-elapsed="'+a.started+'">'+(elapsed(a.started,Date.now())||'—')+'</b>'):''}
+ <section class="card fit-live">
+ <div class="session-progress"><b>${gym(a.routineId)}</b><span>${done(a)} / ${total(a)} series</span>
+ ${validTime(a.started)?`<strong title="${shortDate(a.date)} · Desde las ${hour(a.started)}">${icon('clock',15)} <span data-elapsed="${a.started}">${elapsed(a.started,Date.now())||'—'}</span></strong>`:''}</div>
+ ${progressBar(done(a),total(a))}
  ${all?'<h2>Series completadas</h2><p>Guarda la sesión para actualizar tu progreso.</p>'+main('finish','Finalizar sesión'):rest(a)}
- ${line('<h2>'+title(e)+'</h2>',btn('variant',icon('settings',19),key,'icon-btn outline','aria-label="Máquina y ajustes"'))}
- <small>${e.n} × ${rep(e)} · Descanso ${clock(e.rest)}</small>
+ <div class="lift-heading"><div><div class="lift-position">Ejercicio ${a.index+1} de ${a.rows.length}</div>
+ <h2>${title(e)}</h2></div>${btn('variant',icon('settings',19),key,'icon-btn outline','aria-label="Máquina y ajustes"')}</div>
+ <div class="lift-info"><b>${e.n} × ${rep(e)}</b><span>${icon('clock',15)} Descanso ${clock(e.rest)}</span></div>
  ${pref.note?'<small>'+h(pref.note)+'</small>':''}
  ${!last?ramp(e,load,pref):''}
  ${e.sets.length<e.n?`<form id="fit-set">
- ${setFields(e,{kg,reps,rir:a.rir},bar?pref.step/2:pref.step,bar,{
- kg:tip.load==null||bar&&tip.load<bar?'Calibrar':'Objetivo '+pretty(bar?roundKg((tip.load-bar)/2):tip.load),
+ ${setFields(e,{kg:load,reps,rir:a.rir},pref.step,{
+ kg:tip.load==null?'Calibrar':'Objetivo '+pretty(tip.load),
  reps:'Objetivo '+reps,rir:'Objetivo '+a.rir})}
- ${bar?'<small data-bar-total="'+bar+'">'+(kg!=null?'Total con barra · '+pretty(load)+' kg':'Discos de un lado')+'</small>':''}
  ${submit(icon('check',18)+' Guardar serie '+(e.sets.length+1)+' de '+e.n)}
  </form>`:''}
  ${e.sets.length<e.n&&a.rows.some(r=>r!==e&&r.sets.length<r.n)?btn('defer',a.routineId==='CASA'?'Dejar para después':'Máquina ocupada','','fit-link'):''}
  ${a.rows.map((r,i)=>r.deferred&&r!==e&&r.sets.length<r.n?btn('focus','Retomar · '+title(r)+' ('+r.sets.length+'/'+r.n+')',a.routineId+i,'fit-link'):'').join('')}
- ${barbell(e)?btn('variant',bar?'Barra · '+pretty(bar)+' kg':'Activar discos por lado',key,'fit-link'):''}
  ${exerciseLog(s,e)}
  ${e.sets.map((t,i)=>line('Serie '+(i+1)+' · '+setText(e,t),btn('edit','Editar',i,'text-link'))).join('')}
  ${a.last&&a.last.i!==a.index?btn('last','Editar última serie · '+title(a.rows[a.last.i]),'','fit-link'):''}
  </section></div><div>
- ${section('Orden de ejercicios',listRows(a.rows,'live',a.routineId))}
+ ${section('Orden de ejercicios',listRows(a.rows,a.routineId,a.index))}
  ${!all&&done(a)?main('finish','Terminar antes'):''}${btn('discard','Descartar sesión','','fit-link')}</div></div>`
 }
 function plan(s,p){
  const id=preview||p.next,rows=build(s,id,full?3:p.week)
- return `<div class="fit-grid"><div><div class="routine-tabs">${['A','B','C'].map(k=>btn('preview',gym(k),k,k===id?'active':'')).join('')}</div>
- ${section(names[id],line('<small>'+total({rows})+' series · '+(full?'Plan completo':'Ciclo '+p.week)+'</small>',btn('full',full?'Ver ciclo actual':'Ver plan completo','','text-link'))+
- listRows(rows,'plan',id)+
- (s.fit?.active?main('tab','Volver a la sesión','today'):full?btn('full','Volver al ciclo actual','','btn btn-wide'):main('start','Empezar rutina '+id,id)))}</div>
+ return `<div class="fit-grid"><div><div class="routine-tabs">${['A','B','C'].map(k=>btn('preview',gym(k),k,k===id?'active':'','aria-pressed="'+(k===id)+'"')).join('')}</div>
+ <section class="card plan-card"><div class="plan-heading"><div><h2>${names[id]}</h2>
+ <small>${total({rows})} series · ${full?'Plan completo':'Ciclo '+p.week}</small>
+ ${btn('full',full?'Ver ciclo actual':'Ver plan completo','','text-link')}</div>${dumbbell(true)}</div>
+ ${listRows(rows,id)}
+ ${s.fit?.active?main('tab','Volver a la sesión','today'):full?btn('full','Volver al ciclo actual','','btn btn-wide'):main('start','Empezar rutina '+id,id)}</section></div>
  <div>${section('Antes de entrenar',prepare(id))}${guide(s,rows,full?2:p.rir)}${fold('¿Qué es un ciclo?', '<p>A + B + C = 1 ciclo.</p>'+line('Ciclo 1','14 series')+line('Ciclo 2','17 series')+line('Desde el 3','19–20 series'))}</div></div>`
 }
 function stats(s){
@@ -335,7 +333,6 @@ export async function trainingAction(action,el,s,api){
  <label class="field">Ejercicio<select name="variant" ${e.sets.length?'disabled':''}>${lifts[e.key].names.map((n,i)=>option(i,n,e.variant)).join('')}</select></label>
  ${e.sets.length?'<small>Ya hay series guardadas. Se conserva la variante de esta sesión.</small>':''}
  <label class="field">Ajustes de esta variante<input name="note" maxlength="120" placeholder="Ej. Asiento 4, agarre neutro" value="${h(prefs.note)}"></label>
- <div id="bar-option" ${barbell(e)?'':'hidden'}>${input('bar','Peso de barra (kg) · vacío para registrar totales',.1,100,prefs.bar??'')}<small>Al indicar la barra, introduce los discos de un solo lado. El salto de carga es total.</small></div>
  ${timed(e)?'<input type="hidden" name="step" value="1">':input('step','Salto de carga (kg)',.01,100,prefs.step,'any','required')}
  <small>Las cargas se recuerdan por variante. Usa siempre la misma máquina para comparar.</small>`,'Guardar ajustes'))
  }
@@ -390,8 +387,6 @@ export function variantChange(form,s){
  const pref=setting(s,r)
  form.elements.note.value=pref.note
  form.elements.step.value=pref.step
- form.elements.bar.value=pref.bar??''
- form.querySelector('#bar-option').hidden=!barbell(r)
 }
 export async function trainingSubmit(form,s,api){
  const f=s.fit,a=f.active,fd=new FormData(form),v=Object.fromEntries(fd),idx=+v.index
@@ -399,21 +394,19 @@ export async function trainingSubmit(form,s,api){
  switch(form.id){
  case 'fit-convert':{
  const r=findRow(s,v.row),sets=convertRow(r,+v.bar)
- if(!confirm(title(r)+' · '+sets.map((t,i)=>r.sets[i].kg+' → '+t.kg+' kg').join(' / ')+'\n¿Guardar estos totales y usar esta barra en adelante?'))return
+ if(!confirm(title(r)+' · '+sets.map((t,i)=>r.sets[i].kg+' → '+t.kg+' kg').join(' / ')+'\n¿Corregir los pesos de esta sesión?'))return
  r.sets=sets
- f.prefs[title(r)]={...setting(s,r),bar:+v.bar}
- message='Totales guardados. En adelante anota los discos por lado.';break
- }
+ message='Totales guardados';break}
  case 'fit-variant':{
  const rid=v.key.slice(0,-1),i=+v.key.at(-1),r=a?.routineId===rid?a.rows[i]:build(s,rid)[i]
  if(!r.sets.length){r.variant=+v.variant;f.choices[v.key]=r.variant}
- f.prefs[title(r)]={note:v.note.trim(),step:+v.step,...(barbell(r)&&+v.bar>0?{bar:+v.bar}:{})};message='Ajustes guardados';break
+ f.prefs[title(r)]={note:v.note.trim(),step:+v.step,...(barbell(r)&&setting(s,r).bar?{bar:setting(s,r).bar}:{})};message='Ajustes guardados';break
  }
  case 'fit-set':case 'fit-edit':{
  const t={kg:+v.kg,reps:+v.reps,rir:+v.rir},i=a.index
+ // Barbell entries include the bar. Only legacy records may need manual conversion.
+ if(barbell(a.rows[i]))t.includesBar=true
  if(form.id==='fit-set'){
- const r=a.rows[i],bar=setting(s,r).bar
- if(barbell(r)&&bar){t.side=t.kg;t.bar=bar;t.kg=totalKg(t.side,bar)}
  const j=a.rows[i].sets.length;record(a,t);a.last={i,j}
  }else{a.rows[i].sets[idx]=t;message='Serie corregida'}
  window.scrollTo(0,0);break}

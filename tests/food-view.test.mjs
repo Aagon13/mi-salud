@@ -35,3 +35,20 @@ test('Las vistas de alimentación conservan los datos y los accesos de uso diari
  recipes(s)
  assert.deepEqual(s,before)
 })
+
+test('El menú distingue platos pendientes, registrados y opcionales sin cambiar el plan',()=>{
+ const s=upgrade(initialData())
+ const date=kitchen(s,'planner',{},true).match(/data-id="([\d-]+)" aria-pressed="true"/)[1]
+ const slots=s.plan.filter(x=>x.date===date)
+ const meal=slots.find(x=>x.id===date+':comida')
+ meal.eaten=true
+ slots.find(x=>x.id===date+':media').skip=true
+ const before=structuredClone(s.plan)
+ const view=kitchen(s,'planner',{},true)
+ assert.match(view,/Comida · registrada/)
+ assert.doesNotMatch(view,/aria-label="Registrar Comida"/)
+ assert.match(view,/aria-label="Registrar Cena"/)
+ assert.match(view,/Media mañana · opcional/)
+ assert.match(view,/class="meal-facts"/)
+ assert.deepEqual(s.plan,before)
+})

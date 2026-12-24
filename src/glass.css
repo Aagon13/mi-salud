@@ -169,9 +169,6 @@ body[data-kitchen] .week-card .nutri b{color:var(--ink);font-size:1.18rem}
 body[data-kitchen] .week-card .nutri>div+div{border-color:var(--line)}
 body[data-kitchen] .meal-list .meal{border-radius:22px}
 body[data-kitchen] .meal-list .meal.optional .recipe-title{color:#d2dce5}
-body[data-kitchen] .meal-list .meal.taken small{color:var(--tint)}
-body[data-kitchen] .meal-list .meal:not(.taken) small{color:#cddad7}
-body[data-kitchen] .meal-list .meal .minor{color:#cddad7}
 body[data-kitchen] .meal-foot .btn{border-radius:18px}
 body[data-kitchen] .banner{color:var(--ink)}
 body[data-kitchen] .banner .budgetbar{background:#ffffff29}
@@ -247,3 +244,79 @@ body[data-kitchen] #market-form .importconfirm{box-shadow:0 6px 0 8px #1c2f30}
  body[data-kitchen] #main-content :is(.meal,.block,.dish,.lunchbox,.card,.week-card,.banner,.seg),body[data-kitchen] .modal-card{background:var(--panel);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 
+/* Routine preview and live training */
+.fit .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.fit .routine-tabs{padding:4px;gap:4px;background:#0b141c66;border-radius:20px;margin-bottom:12px}
+#main-content .fit .routine-tabs button{border:0;border-radius:16px;background:none;color:var(--muted)}
+#main-content .fit .routine-tabs button.active{background:var(--green);color:#152210;box-shadow:0 2px 6px #0003}
+#main-content .fit .plan-card{padding-top:0;overflow:hidden}
+.plan-heading,.lift-heading,.lift-info,.session-progress,.session-progress strong{display:flex;align-items:center;gap:8px}
+.plan-heading,.lift-heading,.session-progress{justify-content:space-between}
+.plan-heading{margin:0 -24px;padding:16px 24px 6px;background:radial-gradient(ellipse at 87% 35%,#9fbfec50,transparent 52%),linear-gradient(120deg,#c8e3ff14,#06152760);border-bottom:1px solid var(--line)}
+.fit .plan-heading h2,.fit .lift-heading h2{color:#fff;font-size:clamp(1.37rem,6.1vw,1.85rem);line-height:1.1;letter-spacing:-.04em;font-weight:760;text-wrap:balance}
+.plan-heading .routine-weight{width:29%;margin:-5px -5px 0 0;flex:none}
+.fit .plan-heading .text-link{min-height:40px;font-size:.88rem}
+#main-content .fit .fit-row{gap:clamp(6px,2vw,12px);padding:13px 0;line-height:1.25}
+#main-content .fit .fit-row .fit-num{background:none;color:#bdd1df;font-size:.85rem;font-weight:600;flex:none;width:20px;height:24px}
+.fit .fit-name b{font-size:clamp(.96rem,4.2vw,1.07rem);letter-spacing:-.024em;font-weight:680}
+.fit .fit-name small{margin-top:5px;font-size:.8rem;color:#c2d0db;font-variant-numeric:tabular-nums}
+.fit .fit-row .fit-target,.fit .lift-info b{font-variant-numeric:tabular-nums;color:var(--green);font-size:.92rem;font-weight:720}
+.fit .fit-row>.icon{color:#b0c1cf}
+#main-content .fit .fit-row[aria-current=step]{background:linear-gradient(95deg,#def67d23,transparent);border-radius:14px;box-shadow:inset 3px 0 var(--green);padding-inline:7px}
+#main-content .fit .fit-row[aria-current=step] .fit-num,#main-content .fit .fit-row .fit-num.checked{color:var(--green)}
+.fit .fit-num.checked+.fit-name b{color:var(--muted);font-weight:500}
+.fit .session-progress{font-size:.86rem;color:var(--muted);flex-wrap:wrap;font-variant-numeric:tabular-nums;gap:4px 8px}
+.fit .session-progress b{color:white;font-size:1rem}
+.fit .session-progress strong{gap:4px;color:#f7fbff}
+#main-content .fit .fit-live>.fit-track{margin:10px 0 19px;height:5px}
+.fit .lift-position,.meal-label{font-size:.75rem;letter-spacing:.075em;font-weight:720;color:var(--tint);text-transform:uppercase}
+.fit .lift-heading{margin-top:15px}
+.fit .lift-heading h2{margin:5px 0;font-size:clamp(1.55rem,7.3vw,2.1rem)}
+.fit .lift-info{flex-wrap:wrap;margin:7px 0 12px;color:var(--muted);font-size:.865rem;gap:6px 12px}
+.fit .lift-info b{padding:4px 10px;border-radius:10px;background:#d9ff781c}
+#main-content .fit .fit-live .fit-step>div{border-radius:15px;box-shadow:inset 0 1px 5px #0004,0 1px #ffffff20}
+#main-content .fit .fit-step input{font-size:1.35rem;font-variant-numeric:tabular-nums}
+#main-content .fit .fit-live .fit-step label{font-size:.88rem}
+.fit .fit-step .fit-goal{font-size:.87rem}
+#main-content .fit .fit-rest{background:#101f2ce6;color:var(--green);box-shadow:inset 0 0 0 1px #dbfa7938}
+@media(max-width:365px){
+ #main-content .fit :is(.fit-live,.plan-card){padding-inline:12px}
+ .fit .fit-row .fit-target{font-size:.83rem}
+ .fit .fit-step .fit-goal,.fit .session-progress{font-size:.78rem}
+ .meal-list .meal-facts{column-gap:7px}
+ .fit .session-progress b{font-size:.88rem}
+}
+
+/* Menu. Colour marks the time of day, while the check always means register. */
+body[data-kitchen] .week-card .nutri b{font-size:clamp(1.3rem,5.7vw,1.6rem);font-weight:740;letter-spacing:-.03em}
+body[data-kitchen] .week-card .nutri span{font-size:clamp(.71rem,3.2vw,.82rem)}
+body[data-kitchen] .week-card .nutri svg{color:var(--tint);vertical-align:-2px}
+body[data-kitchen] .meal-list{gap:12px}
+body[data-kitchen] #main-content .meal-list .meal{
+ --period:#ffd68b;align-items:center;gap:10px;padding:13px 14px;
+ background:radial-gradient(ellipse at 0% 0%,color-mix(in srgb,var(--period) 13%,transparent),transparent 61%),var(--glaze);
+ background-color:#162c2ee6
+}
+body[data-kitchen] #main-content .meal-list .meal:nth-child(2){--period:#ffbfaa}
+body[data-kitchen] #main-content .meal-list .meal:nth-child(3){--period:#a2ecc1}
+body[data-kitchen] #main-content .meal-list .meal:nth-child(4){--period:#afd8ff}
+body[data-kitchen] #main-content .meal-list .meal:nth-child(5){--period:#d6c3ff}
+body[data-kitchen] .meal-label{display:flex;align-items:center;flex-wrap:wrap;gap:4px 6px;color:var(--period);line-height:1.35}
+body[data-kitchen] .meal-label .meal-toggle{font-size:.8rem;margin:-7px 0;padding:8px 4px;letter-spacing:normal}
+body[data-kitchen] .meal-list .meal .recipe-title{color:#fff;font-size:clamp(1.1rem,4.95vw,1.34rem);font-weight:730;line-height:1.18;letter-spacing:-.028em;margin:0;padding:7px 0;min-height:40px;text-wrap:pretty}
+.meal-facts{display:flex;flex-wrap:wrap;gap:4px 12px;color:#d0dfdd;font-size:.81rem;line-height:1.4}
+.meal-facts span{white-space:nowrap}
+.meal-facts svg{vertical-align:-2px}
+.meal-facts span:first-child{color:#fff;font-weight:600}
+.meal-facts span:first-child svg{color:var(--period)}
+body[data-kitchen] .meal-list .meal .tools{flex-direction:column;gap:4px}
+body[data-kitchen] .meal-list .meal .icon-btn,.meal-saved{display:grid;place-items:center;width:42px;height:42px;border-radius:50%}
+body[data-kitchen] .meal-list .meal .icon-btn:not(.meal-done){background:none;border-color:transparent;box-shadow:none;color:#d1dfdb}
+body[data-kitchen] .meal-list .meal .icon-btn.meal-done{background:var(--accent);color:#0d3526;border-color:#defeea}
+.meal-list .meal-done svg{stroke-width:2.6}
+body[data-kitchen] #main-content .meal-list :is(.unplanned,.optional,.taken){background:#15292bce;box-shadow:none;border-color:#ffffff30;opacity:1}
+body[data-kitchen] .meal-list :is(.optional,.taken,.unplanned) .recipe-title{font-size:1rem;font-weight:580;color:#d3e2dd}
+body[data-kitchen] .meal-list .taken .meal-label,.meal-saved{color:var(--tint)}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ body[data-kitchen] #main-content .meal-list .meal{background:var(--panel)}
+}

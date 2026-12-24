@@ -6,7 +6,7 @@ export function totalKg(side,bar){
  return total
 }
 export function convertRow(row,bar){
- if(!barbell(row)||!row.sets.length||row.sets.some(t=>t.bar!=null))throw Error('Esa carga ya incluye la barra o no es compatible.')
+ if(!barbell(row)||!row.sets.length||row.sets.some(t=>t.bar!=null||t.includesBar))throw Error('Esa carga ya incluye la barra o no es compatible.')
  return row.sets.map(t=>({...t,kg:totalKg(t.kg,bar),side:t.kg,bar,converted:true}))
 }
 export function warmups(load,bar,step){

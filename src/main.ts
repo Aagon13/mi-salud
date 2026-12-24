@@ -525,7 +525,7 @@ async function act(action:string,el:HTMLElement):Promise<void>{
     }
     case 'more':{
       const link=(key:Tab,label:string,symbol:string)=>'<button class="rowbtn" data-action="go" data-tab="'+key+'">'+icon(symbol)+' '+label+'</button>'
-      showModal(modalHeading('Ajustes','Mi Salud · v1.4.2')+
+      showModal(modalHeading('Ajustes','Mi Salud · v1.4.3')+
         link('health','Peso, sueño y perfil','heart')+
         '<button class="rowbtn" data-action="export">'+icon('save')+' Exportar copia completa</button>'+
         '<button type="button" class="rowbtn" data-action="check-update">'+icon('download')+' Buscar actualizaciones</button>'+

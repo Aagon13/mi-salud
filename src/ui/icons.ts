@@ -1,5 +1,8 @@
 import { escapeHTML } from '../lib/helpers.js';
 const paths:Record<string,string>={
+ sunrise:'<path d="M2 18h20M6 21h12M6 16a6 6 0 0 1 12 0M12 3v3M4 7l2 2M20 7l-2 2M2 13h1M21 13h1"/>',
+ cup:'<path d="M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 10h2a3 3 0 1 1-2 6M6 3l1 3M11 3l1 3"/>',
+ sun:'<circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>',
  play:'<path fill="currentColor" d="M5 3.8q0-1.6 1.5-.8L21 11.3q1 .7 0 1.4L6.5 21q-1.5.8-1.5-.8Z"/>',
  cart:'<path d="M2 3h3l3 13h11l3-10H6M10 21a1 1 0 1 0 0-2 1 1 0 1 0 0 2M18 21a1 1 0 1 0 0-2 1 1 0 1 0 0 2"/>',
  search:'<circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/>',

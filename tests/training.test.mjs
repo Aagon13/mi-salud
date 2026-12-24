@@ -167,7 +167,12 @@ assert.equal(isValidBackup(next),true)
  state.fit.active=start(state,'A')
  state.fit.prefs['Press banca']={bar:20,step:5,note:''}
  const html=training(state)
- assert.ok(html.includes('Objetivo 12,5'))
+ assert.match(html,/Objetivo 45/)
+ assert.match(html,/kg con barra/)
+ assert.doesNotMatch(html,/Activar discos|kg por lado|data-bar-total/)
+ assert.match(html,/aria-current="step"/)
+ assert.match(html,/id="fit-kg" name="kg"/)
+ assert.match(html,/value="45" placeholder="—" id="fit-kg"/)
  assert.match(html,/Objetivo 6/)
  assert.match(html,/Descargar CSV/)
  assert.doesNotMatch(html,/Revisa las cifras|Sugerencia ·/)
@@ -198,4 +203,42 @@ assert.equal(isValidBackup(next),true)
  assert.equal(intervalAt(240000).done,true)
  assert.deepEqual(schedule(state),before)
  resetTraining()
+}
+{
+ // A previous per-side preference must never double a new total.
+ const {trainingSubmit,trainingAction,resetTraining,tick}=await import('../dist/assets/screens/fitness.js')
+ const {convertRow}=await import('../dist/assets/lib/loading.js')
+ const state=upgrade(initialData())
+ state.fit=empty()
+ state.fit.prefs['Press banca']={bar:20,step:2.5,note:''}
+ const active=state.fit.active=start(state,'A')
+ const before=structuredClone(state.workouts)
+ resetTraining()
+ let modal=''
+ const api={modalHeading:t=>t,showModal:v=>modal=v,closeModal(){},commit(){}}
+ await trainingAction('variant',{dataset:{id:'A0'}},state,api)
+ assert.doesNotMatch(modal,/bar-option|name="bar"|discos de un solo lado/)
+ const original=globalThis.FormData
+ const counter={dataset:{elapsed:String(Date.now()-12000)}}
+ const rest={dataset:{rest:String(Date.now()+30000)}}
+ try{
+  globalThis.FormData=class {constructor(form){return Object.entries(form.fields)}}
+  globalThis.window={scrollTo(){}}
+  globalThis.document={querySelector:q=>q==='[data-elapsed]'?counter:rest}
+  await trainingSubmit({id:'fit-set',fields:{kg:'50',reps:'7',rir:'3'}},state,api)
+  assert.equal(active.rows[0].sets[0].kg,50)
+  assert.throws(()=>convertRow(active.rows[0],20))
+  assert.match(training(state),/value="50" placeholder="—" id="fit-kg"/)
+  await trainingSubmit({id:'fit-edit',fields:{kg:'52.5',reps:'7',rir:'3',index:'0'}},state,api)
+  assert.equal(active.rows[0].sets[0].kg,52.5)
+  assert.ok(isValidBackup(state))
+  assert.deepEqual(state.workouts,before)
+  tick()
+  assert.match(counter.textContent,/min .* s/)
+  assert.match(rest.textContent,/Descanso/)
+ }finally{
+  globalThis.FormData=original
+  delete globalThis.window
+  delete globalThis.document
+ }
 }
